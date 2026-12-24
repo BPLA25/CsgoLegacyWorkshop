@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <AssemblyName>CsgoLegacyWorkshop</AssemblyName>
+    <RootNamespace>CsgoLegacyWorkshop</RootNamespace>
+
+    <!-- Sürüm bilgisi (görev yöneticisi / dosya özellikleri penceresinde görünür) -->
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <Product>CS:GO Legacy Atölye Haritaları</Product>
+    <Title>CS:GO Legacy Atölye Haritaları</Title>
+    <Description>CS2 atölyesindeki eski CS:GO haritalarını bulup CS:GO Legacy'nin csgo\maps klasörüne kuran masaüstü uygulaması.</Description>
+    <Company>BPLA25</Company>
+    <Copyright>Copyright © 2026 Barış Çevik</Copyright>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Svg.Controls.Skia.Avalonia" Version="11.3.9.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Data\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <AvaloniaResource Include="Assets\logo.svg" />
+    <AvaloniaResource Include="Assets\logo.png" />
+    <AvaloniaResource Include="Assets\app.ico" />
+  </ItemGroup>
+
+</Project>

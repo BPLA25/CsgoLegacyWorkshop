@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1B2636"/>
+      <stop offset="1" stop-color="#0B1018"/>
+    </linearGradient>
+    <linearGradient id="mapA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFB24E"/>
+      <stop offset="1" stop-color="#F58A2B"/>
+    </linearGradient>
+    <linearGradient id="mapB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F58A2B"/>
+      <stop offset="1" stop-color="#D96A1A"/>
+    </linearGradient>
+    <linearGradient id="csGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFB24E"/>
+      <stop offset="1" stop-color="#F58A2B"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F58A2B" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#4F6A8A" stop-opacity="0.35"/>
+    </linearGradient>
+    <clipPath id="tileClip">
+      <rect x="16" y="16" width="480" height="480" rx="96"/>
+    </clipPath>
+    <clipPath id="scopeClip">
+      <circle cx="256" cy="205" r="140"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#tileClip)">
+    <!-- zemin -->
+    <rect x="16" y="16" width="480" height="480" fill="url(#bg)"/>
+
+    <!-- dürbün içi -->
+    <g clip-path="url(#scopeClip)">
+      <rect x="116" y="65" width="280" height="280" fill="#1A2433"/>
+
+      <!-- katlanmış atölye haritası (3 panel) -->
+      <polygon points="136,146.48 216,128 216,263.52 136,282" fill="url(#mapA)"/>
+      <polygon points="216,128 296,146.48 296,282 216,263.52" fill="url(#mapB)"/>
+      <polygon points="296,146.48 376,128 376,263.52 296,282" fill="url(#mapA)"/>
+
+      <!-- kıvrım gölgeleri -->
+      <line x1="216" y1="128" x2="216" y2="263.52" stroke="#6E2E06" stroke-opacity="0.39" stroke-width="4"/>
+      <line x1="296" y1="146.48" x2="296" y2="282" stroke="#6E2E06" stroke-opacity="0.39" stroke-width="4"/>
+
+      <!-- AWP scope artısı -->
+      <line x1="116" y1="205" x2="236" y2="205" stroke="#101720" stroke-width="14"/>
+      <line x1="276" y1="205" x2="396" y2="205" stroke="#101720" stroke-width="14"/>
+      <line x1="256" y1="65" x2="256" y2="185" stroke="#101720" stroke-width="14"/>
+      <line x1="256" y1="225" x2="256" y2="345" stroke="#101720" stroke-width="14"/>
+
+      <!-- merkez noktası -->
+      <circle cx="256" cy="205" r="4" fill="#FFB24E"/>
+    </g>
+
+    <!-- dürbün çerçevesi -->
+    <circle cx="256" cy="205" r="140" fill="none" stroke="#F58A2B" stroke-width="12"/>
+    <circle cx="256" cy="205" r="131" fill="none" stroke="#FFE8C8" stroke-opacity="0.35" stroke-width="2"/>
+
+    <!-- "CS" -->
+    <g transform="translate(256 0) skewX(-8) translate(-256 0)">
+      <text x="256" y="470" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900"
+            font-size="132" letter-spacing="-2" fill="url(#csGrad)">CS</text>
+    </g>
+
+    <!-- ince iç çerçeve -->
+    <rect x="16" y="16" width="480" height="480" rx="96" fill="none" stroke="#34445A" stroke-opacity="0.45" stroke-width="2"/>
+  </g>
+
+  <!-- dış turuncu kenar -->
+  <rect x="16" y="16" width="480" height="480" rx="96" fill="none" stroke="url(#edge)" stroke-width="6"/>
+</svg>

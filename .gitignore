@@ -1,0 +1,16 @@
+# Derleme çıktıları
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+
+# Çalışma zamanı verileri (kullanıcıya özel)
+Data/*.json
+Data/*.log
+
+# Sistem dosyaları
+Thumbs.db
+desktop.ini
+.DS_Store

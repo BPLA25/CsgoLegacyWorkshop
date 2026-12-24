@@ -1,0 +1,346 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:CsgoLegacyWorkshop.Controls"
+             x:Class="CsgoLegacyWorkshop.Views.WorkshopView">
+
+  <Grid RowDefinitions="Auto,Auto,*">
+
+    <Grid.Styles>
+      <!-- Seçim çubuğu: seçim yokken gizli, seçilince aşağıdan yukarı kayarak gelir -->
+      <Style Selector="Border.selbar">
+        <Setter Property="Background" Value="{DynamicResource PanelBg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="RenderTransform" Value="translateY(34px)" />
+        <Setter Property="Transitions">
+          <Transitions>
+            <DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="CubicEaseOut" />
+            <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.26" Easing="CubicEaseOut" />
+          </Transitions>
+        </Setter>
+      </Style>
+      <Style Selector="Border.selbar.selected">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="IsHitTestVisible" Value="True" />
+        <Setter Property="RenderTransform" Value="translateY(0px)" />
+      </Style>
+
+      <!-- Liste: seçim çubuğu açılınca altına yumuşakça yer açar -->
+      <Style Selector="ListBox.itemlist">
+        <Setter Property="Margin" Value="0,0,0,0" />
+        <Setter Property="Transitions">
+          <Transitions>
+            <ThicknessTransition Property="Margin" Duration="0:0:0.24" Easing="CubicEaseOut" />
+          </Transitions>
+        </Setter>
+      </Style>
+      <Style Selector="ListBox.itemlist.selected">
+        <Setter Property="Margin" Value="0,0,0,90" />
+      </Style>
+    </Grid.Styles>
+
+    <!-- 1) Arama + sıralama -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+      <Border Grid.Column="0" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardLine}"
+              BorderThickness="1" CornerRadius="10" Height="42" Margin="0,0,10,0">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+          <PathIcon Grid.Column="0" Data="{StaticResource IconSearch}" Width="16" Height="16"
+                    Foreground="{DynamicResource TextMuted}" Margin="12,0,7,0" />
+          <TextBox Grid.Column="1" x:Name="SearchBox" Text="{Binding SearchText, Mode=TwoWay}"
+                   Background="Transparent" BorderThickness="0" VerticalAlignment="Center" FontSize="13"
+                   Watermark="Harita ara (örn. aim, surf) veya atölye sayfası bağlantısı yapıştır"
+                   KeyDown="OnSearchKeyDown"
+                   ToolTip.Tip="Normal arama: yazıp Enter/Ara. Atölye bağlantısı (https://steamcommunity.com/sharedfiles/filedetails/?id=...) veya ID yapıştırırsanız o harita anında gelir." />
+          <Button Grid.Column="2" Content="✕" Classes="ghost" Padding="8,3" Margin="0,0,4,0"
+                  Command="{Binding ClearSearchCommand}"
+                  IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                  ToolTip.Tip="Aramayı temizle" />
+          <Button Grid.Column="3" Content="Ara" Classes="primary" Padding="20,0" Margin="0,3,3,3"
+                  Command="{Binding SearchFromFirstPageCommand}" IsEnabled="{Binding !IsBusy}"
+                  ToolTip.Tip="Ara (Enter)" />
+        </Grid>
+      </Border>
+
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <TextBlock Classes="label" Text="Sırala" VerticalAlignment="Center" Margin="0,0,2,0" />
+        <ComboBox ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort, Mode=TwoWay}"
+                  Width="128" Height="38" VerticalContentAlignment="Center"
+                  IsEnabled="{Binding SortEnabled}"
+                  ToolTip.Tip="Atölye sıralaması: Popüler / Trend / Yeni (Legacy arşivinde sabittir)" />
+      </StackPanel>
+    </Grid>
+
+    <!-- 2) Kategori sekmeleri + sayfalama + arşiv şeridi -->
+    <StackPanel Grid.Row="1" Spacing="0" Margin="0,0,0,8">
+
+      <Grid>
+        <!-- İnce ayırıcı çizgi -->
+        <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource LineBrush}" />
+
+        <Grid ColumnDefinitions="*,Auto">
+          <!-- Sekmeler + yumuşakça kayan alt çizgi göstergesi -->
+          <Grid Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+            <StackPanel x:Name="CategoryTabs" Orientation="Horizontal" Spacing="18">
+              <Button x:Name="TabAll" Classes="tab" Classes.active="{Binding IsCategoryAll}" Content="Hepsi"
+                      Command="{Binding SetCategoryCommand}" CommandParameter="Hepsi"
+                      ToolTip.Tip="Atölye sayfasındaki tüm haritalar (Legacy + CS2)" />
+              <Button x:Name="TabLegacy" Classes="tab" Classes.active="{Binding IsCategoryLegacy}" Content="{Binding CategoryLegacyText}"
+                      Command="{Binding SetCategoryCommand}" CommandParameter="Legacy"
+                      ToolTip.Tip="Atölyenin tamamı taranarak toplanan TÜM CS:GO Legacy uyumlu haritalar" />
+              <Button x:Name="TabCs2" Classes="tab" Classes.active="{Binding IsCategoryCs2}" Content="CS2"
+                      Command="{Binding SetCategoryCommand}" CommandParameter="CS2"
+                      ToolTip.Tip="Yalnızca CS2 (Source 2) haritaları — bunlar CS:GO Legacy'de açılmaz" />
+            </StackPanel>
+
+            <Border x:Name="TabIndicator" Height="2" CornerRadius="1" Background="{DynamicResource AccentBrush}"
+                    HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False"
+                    Width="40" RenderTransform="translateX(0px)">
+              <Border.Transitions>
+                <Transitions>
+                  <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.32" Easing="CubicEaseInOut" />
+                  <DoubleTransition Property="Width" Duration="0:0:0.32" Easing="CubicEaseInOut" />
+                </Transitions>
+              </Border.Transitions>
+            </Border>
+          </Grid>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom" Margin="0,0,0,6">
+            <TextBlock Text="{Binding PageInfo}" FontSize="11" Foreground="{DynamicResource TextFaint}"
+                       VerticalAlignment="Center" Margin="0,0,8,0" TextTrimming="CharacterEllipsis" MaxWidth="280" />
+            <Button Classes="pagebtn" Content="«" Command="{Binding FirstPageCommand}" IsEnabled="{Binding CanPrev}"
+                    ToolTip.Tip="İlk sayfa" />
+            <Button Classes="pagebtn" Content="‹" Command="{Binding PrevPageCommand}" IsEnabled="{Binding CanPrev}"
+                    ToolTip.Tip="Önceki sayfa" />
+            <TextBlock Text="{Binding PageLabel}" FontSize="12" Foreground="{DynamicResource TextSoft}"
+                       VerticalAlignment="Center" MinWidth="52" TextAlignment="Center" />
+            <Button Classes="pagebtn" Content="›" Command="{Binding NextPageCommand}" IsEnabled="{Binding CanNext}"
+                    ToolTip.Tip="Sonraki sayfa" />
+            <Button Classes="pagebtn" Content="»" Command="{Binding LastPageCommand}" IsEnabled="{Binding CanNext}"
+                    ToolTip.Tip="Son sayfa" />
+          </StackPanel>
+        </Grid>
+      </Grid>
+
+      <!-- Legacy arşiv şeridi -->
+      <Border IsVisible="{Binding IsCategoryLegacy}" Background="{DynamicResource AccentSoftBg}"
+              CornerRadius="10" Padding="12,8" Margin="0,10,0,0">
+        <StackPanel Spacing="7">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="LEGACY ARŞİVİ" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+              <TextBlock Text="{Binding CategoryInfo}" FontSize="11" Foreground="{DynamicResource TextSoft}"
+                         TextTrimming="CharacterEllipsis" MaxWidth="520"
+                         ToolTip.Tip="Atölyenin tüm sayfaları taranır, CS:GO Legacy uyumlu bütün haritalar buraya toplanır" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+              <Button Content="Tümünü Tara" Classes="primary" Command="{Binding CrawlLegacyCommand}"
+                      IsVisible="{Binding !IsCrawling}" Padding="12,4"
+                      ToolTip.Tip="Atölyedeki tüm sayfaları tarar, kaldığı yerden devam eder ve tüm Legacy haritaları toplar" />
+              <Button Content="Baştan Tara" Classes="ghost" Command="{Binding RestartCrawlCommand}"
+                      IsVisible="{Binding !IsCrawling}" Padding="12,4"
+                      ToolTip.Tip="Arşivi sıfırdan, baştan sona yeniden tarar" />
+              <Button Content="İptal" Classes="ghost" Command="{Binding CancelCrawlCommand}"
+                      IsVisible="{Binding IsCrawling}" Padding="12,4"
+                      ToolTip.Tip="Tarama işlemini durdurur; o ana kadar bulunanlar kaydedilir" />
+            </StackPanel>
+          </Grid>
+
+          <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsCrawling}">
+            <ProgressBar Value="{Binding CrawlPercent}" Minimum="0" Maximum="100" Width="180" Height="4"
+                         ShowProgressText="False" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding CrawlInfo}" FontSize="11" Foreground="{DynamicResource TextSoft}"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
+    <!-- 3) Satır listesi -->
+    <Grid Grid.Row="2">
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="2"
+                   VerticalAlignment="Top" Margin="0,0,0,4" />
+
+      <ListBox Classes="itemlist" Classes.selected="{Binding HasSelection}"
+               ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+               IsVisible="{Binding IsList}"
+               Background="Transparent" BorderThickness="0" Padding="0"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.Styles>
+          <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="CornerRadius" Value="10" />
+          </Style>
+          <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource CardHover}" />
+          </Style>
+          <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource CardSel}" />
+          </Style>
+        </ListBox.Styles>
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <Border Height="84" Background="{DynamicResource CardBg}" CornerRadius="10" Padding="8"
+                    BorderBrush="{DynamicResource CardLine}" BorderThickness="1"
+                    ToolTip.Tip="{Binding Title}">
+              <Border.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="Steam'de Aç" Click="OnContextOpenSteam" />
+                  <MenuItem Header="Atölye ID'sini Kopyala" Click="OnContextCopyId" />
+                </ContextMenu>
+              </Border.ContextMenu>
+              <Grid ColumnDefinitions="Auto,*,Auto">
+
+                <!-- Küçük önizleme -->
+                <Border Grid.Column="0" Width="120" Height="66" CornerRadius="8" ClipToBounds="True"
+                        Background="{DynamicResource CardInset}" Margin="0,0,12,0"
+                        IsVisible="{Binding $parent[UserControl].DataContext.ShowListPreview}">
+                  <ctl:RemoteImage SourceUrl="{Binding PreviewUrl}" Stretch="UniformToFill" />
+                </Border>
+
+                <!-- Başlık + bilgi -->
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                  <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TextMain}" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border Classes="chip" Padding="6,1" ToolTip.Tip="{Binding CompatibilityTip}">
+                      <TextBlock Text="{Binding CompatibilityText}" FontSize="9" FontWeight="Bold"
+                                 Foreground="{Binding CompatibilityBrush}" />
+                    </Border>
+                    <TextBlock Text="{Binding SizeText}" FontSize="11" Foreground="{DynamicResource TextMuted}"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Subscriptions, StringFormat=★ {0:N0}}" FontSize="11"
+                               Foreground="{DynamicResource TextFaint}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </StackPanel>
+
+                <!-- Sağ rozet -->
+                <Border Grid.Column="2" Background="{DynamicResource OkSoftBg}" CornerRadius="7" Padding="8,3"
+                        VerticalAlignment="Center" Margin="10,0,1,0" IsVisible="{Binding IsInstalled}">
+                  <TextBlock Text="KURULU" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource OkBrush}" />
+                </Border>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <!-- Izgara görünümü (Ayarlar'dan seçilir) -->
+      <ListBox Classes="itemlist" Classes.selected="{Binding HasSelection}"
+               ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+               IsVisible="{Binding IsGrid}"
+               Background="Transparent" BorderThickness="0" Padding="0"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel Orientation="Horizontal" />
+          </ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+        <ListBox.Styles>
+          <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,10,10" />
+            <Setter Property="CornerRadius" Value="12" />
+          </Style>
+          <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource CardHover}" />
+          </Style>
+          <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource CardSel}" />
+          </Style>
+        </ListBox.Styles>
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <Border Width="208" Height="186" Background="{DynamicResource CardBg}" CornerRadius="12" Padding="8"
+                    BorderBrush="{DynamicResource CardLine}" BorderThickness="1"
+                    ToolTip.Tip="{Binding Title}">
+              <Border.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="Steam'de Aç" Click="OnContextOpenSteam" />
+                  <MenuItem Header="Atölye ID'sini Kopyala" Click="OnContextCopyId" />
+                </ContextMenu>
+              </Border.ContextMenu>
+              <Grid RowDefinitions="Auto,Auto,*">
+                <Border Grid.Row="0" Height="112" Background="{DynamicResource CardInset}" CornerRadius="9" ClipToBounds="True">
+                  <Grid>
+                    <ctl:RemoteImage SourceUrl="{Binding PreviewUrl}" Stretch="UniformToFill" />
+                    <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" CornerRadius="6" Padding="7,2"
+                            Background="#CC0A0E18">
+                      <TextBlock Text="{Binding CompatibilityText}" FontSize="9" FontWeight="Bold"
+                                 Foreground="{Binding CompatibilityBrush}" />
+                    </Border>
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="5" Background="#CC0F3A34"
+                            CornerRadius="6" Padding="6,2" IsVisible="{Binding IsInstalled}">
+                      <TextBlock Text="KURULU" FontSize="8" FontWeight="Bold" Foreground="#4FD1C5" />
+                    </Border>
+                  </Grid>
+                </Border>
+
+                <TextBlock Grid.Row="1" Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextMain}" TextTrimming="CharacterEllipsis" MaxLines="1"
+                           Margin="1,8,1,4" />
+
+                <Grid Grid.Row="2" ColumnDefinitions="*,Auto" VerticalAlignment="Bottom">
+                  <TextBlock Grid.Column="0" Text="{Binding SizeText}" FontSize="10"
+                             Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding Subscriptions, StringFormat=★ {0:N0}}" FontSize="10"
+                             Foreground="{DynamicResource TextFaint}" VerticalAlignment="Center" />
+                </Grid>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <!-- Boş durum -->
+      <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="460">
+        <PathIcon Data="{StaticResource IconSearch}" Width="26" Height="26" Foreground="{DynamicResource TextMuted}"
+                  HorizontalAlignment="Center" />
+        <TextBlock Text="Sonuç bulunamadı" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextSoft}"
+                   HorizontalAlignment="Center" />
+        <TextBlock Classes="hint" HorizontalAlignment="Center" TextAlignment="Center"
+                   Text="{Binding EmptyHint}" MaxWidth="440" />
+      </StackPanel>
+    </Grid>
+
+    <!-- 3) Seçim çubuğu: seçim yokken görünmez; seçilince yukarı kayarak gelir -->
+    <Border Grid.Row="2" Classes="selbar" Classes.selected="{Binding HasSelection}" VerticalAlignment="Bottom">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+
+        <Grid Grid.Column="0" Width="104" Height="62" Margin="0,0,12,0">
+          <Border CornerRadius="8" ClipToBounds="True" Background="{DynamicResource CardInset}"
+                  IsVisible="{Binding !HasProgress}">
+            <ctl:RemoteImage SourceUrl="{Binding SelectedItem.PreviewUrl}" Stretch="UniformToFill" />
+          </Border>
+          <ctl:ProgressRing IsVisible="{Binding HasProgress}" Width="58" Height="58"
+                            Value="{Binding ProgressValue}" Caption="İNDİRME"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Grid>
+
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="{Binding SelectedItem.Title}" FontSize="13" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextMain}" TextTrimming="CharacterEllipsis" MaxWidth="460" />
+            <Border Classes="chip" VerticalAlignment="Center">
+              <TextBlock Text="{Binding SelectedItem.SizeText}" FontSize="10" Foreground="{DynamicResource TextMuted}" />
+            </Border>
+          </StackPanel>
+          <TextBlock Text="{Binding ResultInfo}" FontSize="11" Foreground="{DynamicResource TextMuted}"
+                     TextTrimming="CharacterEllipsis" MaxLines="1" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,0,0">
+          <Button Content="Legacy'ye Kur" Classes="primary" Command="{Binding InstallCommand}"
+                  IsEnabled="{Binding CanInstall}"
+                  ToolTip.Tip="Zip'i indirir, .bsp'yi doğrular ve oyunun csgo\maps klasörüne kopyalar" />
+          <Button Content="Steam'de Aç" Classes="ghost" Command="{Binding OpenInSteamCommand}"
+                  ToolTip.Tip="Atölye sayfasını Steam'de açar" />
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>
