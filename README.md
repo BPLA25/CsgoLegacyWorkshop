@@ -13,6 +13,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/BPLA25/CsgoLegacyWorkshop/releases/latest"><img alt="İndir" src="https://img.shields.io/badge/indir-v1.0.0%20(38%20MB)-FF8A3D?style=for-the-badge" /></a>
+  <a href="README.md#nasıl-çalışır"><img alt="Nasıl çalışır" src="https://img.shields.io/badge/nasıl%20çalışır-oku-4FD1C5?style=for-the-badge" /></a>
+</p>
+
+<p align="center">
   <img alt="Sürüm" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-v1.0.0-FF8A3D" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6" />
   <img alt=".NET" src="https://img.shields.io/badge/.NET-8.0-512BD4" />
@@ -98,8 +103,10 @@ Bunun yanında atölyenin **tüm sayfalarını tarayıp** Legacy uyumlu bütün 
 
 ## Kurulum ve çalıştırma
 
-### Hazır sürümden (planlanan)
-Sağdaki **Releases** bölümünden indirip `CsgoLegacyWorkshop.exe` dosyasını çalıştırman yeterli.
+### Hazır sürümden (önerilen)
+[**Releases**](https://github.com/BPLA25/CsgoLegacyWorkshop/releases/latest) bölümünden `CsgoLegacyWorkshop-v1.0.0-win-x64.zip` dosyasını indir, bir klasöre çıkar ve `CsgoLegacyWorkshop.exe` dosyasını çalıştır. Self-contained pakettir, **.NET kurulumu gerekmez**.
+
+> Uygulama imzasız olduğu için Windows SmartScreen uyarısı gösterebilir: **Daha fazla bilgi → Yine de çalıştır** deyin.
 
 ### Kaynaktan derleme
 
