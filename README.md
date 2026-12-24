@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/BPLA25/CsgoLegacyWorkshop/releases/latest"><img alt="İndir" src="https://img.shields.io/badge/indir-v1.0.0%20(38%20MB)-FF8A3D?style=for-the-badge" /></a>
+  <a href="https://github.com/BPLA25/CsgoLegacyWorkshop/releases/latest"><img alt="İndir" src="https://img.shields.io/badge/indir-v1.0.0%20(64%20%2F%2032%20bit)-FF8A3D?style=for-the-badge" /></a>
   <a href="README.md#nasıl-çalışır"><img alt="Nasıl çalışır" src="https://img.shields.io/badge/nasıl%20çalışır-oku-4FD1C5?style=for-the-badge" /></a>
 </p>
 
@@ -95,7 +95,7 @@ Bunun yanında atölyenin **tüm sayfalarını tarayıp** Legacy uyumlu bütün 
 
 | Gereksinim | Ayrıntı |
 |---|---|
-| İşletim sistemi | Windows 10 / 11 (x64) |
+| İşletim sistemi | Windows 10 / 11 (x64 ve x86) |
 | Çalışma zamanı | [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) |
 | Derleme | [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) |
 | Oyun | CS:GO Legacy kurulu (`csgo.exe` + `csgo\maps` klasörü) |
@@ -104,7 +104,12 @@ Bunun yanında atölyenin **tüm sayfalarını tarayıp** Legacy uyumlu bütün 
 ## Kurulum ve çalıştırma
 
 ### Hazır sürümden (önerilen)
-[**Releases**](https://github.com/BPLA25/CsgoLegacyWorkshop/releases/latest) bölümünden `CsgoLegacyWorkshop-v1.0.0-win-x64.zip` dosyasını indir, bir klasöre çıkar ve `CsgoLegacyWorkshop.exe` dosyasını çalıştır. Self-contained pakettir, **.NET kurulumu gerekmez**.
+[**Releases**](https://github.com/BPLA25/CsgoLegacyWorkshop/releases/latest) bölümünden sistemine uygun paketi indir, bir klasöre çıkar ve `CsgoLegacyWorkshop.exe` dosyasını çalıştır. Self-contained pakettir, **.NET kurulumu gerekmez**.
+
+| Sistem | Dosya | Boyut |
+|---|---|---|
+| 64-bit (önerilen) | `CsgoLegacyWorkshop-v1.0.0-win-x64.zip` | 38,4 MB |
+| 32-bit | `CsgoLegacyWorkshop-v1.0.0-win-x86.zip` | 35,7 MB |
 
 > Uygulama imzasız olduğu için Windows SmartScreen uyarısı gösterebilir: **Daha fazla bilgi → Yine de çalıştır** deyin.
 
