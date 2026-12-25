@@ -179,44 +179,55 @@ public sealed class UpdateService
 
     /// <summary>
     /// Uygulama kapanana kadar bekleyip yeni exe'yi (ve varsa Assets klasörünü) yerine kopyalayan,
-    /// sonra uygulamayı yeniden başlatan cmd betiğini çalıştırır ve mevcut süreci kapatır.
+    /// sonra uygulamayı yeniden başlatan PowerShell betiğini çalıştırır ve mevcut süreci kapatır.
     /// Data klasörü (ayarlar, arşiv, favoriler, kurulu harita kaydı) korunur.
+    ///
+    /// Betik cmd yerine PowerShell -EncodedCommand (UTF-16LE base64) ile çalışır:
+    /// cmd.exe .cmd dosyalarını OEM kod sayfasıyla okur ve Türkçe karakterli yolları bozar
+    /// (ör. "Yeni klasör" → "Yeni klas├╢r"). EncodedCommand Unicode güvenlidir.
     /// </summary>
     public static void StartUpdaterAndExit(string newDir)
     {
         var appDir = AppContext.BaseDirectory.TrimEnd('\\', '/');
         var exeName = Path.GetFileName(Environment.ProcessPath ?? "CsgoLegacyWorkshop.exe");
-        var workDir = Path.GetDirectoryName(newDir.TrimEnd('\\', '/'))!;
-        var script = Path.Combine(workDir, "apply-update.cmd");
         var pid = Environment.ProcessId;
 
-        // cmd: önce eski sürecin kapanmasını bekle, sonra exe'yi değiştir, yeniden başlat.
-        var batch = "@echo off\r\n" +
-                    "setlocal\r\n" +
-                    $"set \"SRC={newDir}\"\r\n" +
-                    $"set \"DST={appDir}\"\r\n" +
-                    $"set \"EXE={exeName}\"\r\n" +
-                    "set /a n=0\r\n" +
-                    ":wait\r\n" +
-                    $"tasklist /FI \"PID eq {pid}\" /NH 2>nul | find \"{pid}\" >nul\r\n" +
-                    "if errorlevel 1 goto copy\r\n" +
-                    "set /a n+=1\r\n" +
-                    "if %n% GEQ 30 goto copy\r\n" +
-                    "timeout /t 1 /nobreak >nul\r\n" +
-                    "goto wait\r\n" +
-                    ":copy\r\n" +
-                    "copy /Y \"%SRC%\\%EXE%\" \"%DST%\\%EXE%\" >nul 2>&1\r\n" +
-                    "if exist \"%SRC%\\Assets\" xcopy /E /Y /I /Q \"%SRC%\\Assets\" \"%DST%\\Assets\\\" >nul 2>&1\r\n" +
-                    "start \"\" \"%DST%\\%EXE%\"\r\n" +
-                    "endlocal\r\n";
+        static string Q(string value) => "'" + value.Replace("'", "''") + "'";
 
-        File.WriteAllText(script, batch, System.Text.Encoding.Default);
+        // PowerShell betiği: eski sürecin kapanmasını bekle, exe'yi ve Assets'i değiştir, yeniden başlat.
+        var script = string.Join("\n", new[]
+        {
+            "$ErrorActionPreference = 'SilentlyContinue'",
+            $"$appPid = {pid}",
+            $"$src = {Q(newDir)}",
+            $"$dst = {Q(appDir)}",
+            $"$exe = {Q(exeName)}",
+            "try { Wait-Process -Id $appPid -Timeout 30 -ErrorAction SilentlyContinue } catch { }",
+            "Start-Sleep -Milliseconds 600",
+            "$srcExe = Join-Path $src $exe",
+            "$dstExe = Join-Path $dst $exe",
+            "for ($i = 0; $i -lt 20; $i++) {",
+            "  Copy-Item -LiteralPath $srcExe -Destination $dstExe -Force -ErrorAction SilentlyContinue",
+            "  if ($?) { break }",
+            "  Start-Sleep -Milliseconds 500",
+            "}",
+            "$srcAssets = Join-Path $src 'Assets'",
+            "if (Test-Path -LiteralPath $srcAssets) {",
+            "  Copy-Item -LiteralPath $srcAssets -Destination $dst -Recurse -Force -ErrorAction SilentlyContinue",
+            "}",
+            "Start-Process -FilePath $dstExe -WorkingDirectory $dst",
+            "$work = Split-Path -Parent $src",
+            "Start-Sleep -Seconds 2",
+            "Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue"
+        });
 
-        Process.Start(new ProcessStartInfo("cmd.exe", $"/c \"{script}\"")
+        var encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
+
+        Process.Start(new ProcessStartInfo("powershell.exe",
+            $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand {encoded}")
         {
             UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = workDir
+            CreateNoWindow = true
         });
 
         Environment.Exit(0);

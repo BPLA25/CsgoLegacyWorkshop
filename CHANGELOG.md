@@ -3,6 +3,13 @@
 Bu projede tüm önemli değişiklikler bu dosyada tutulur.
 Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) esas alınır; sürümleme [Semantic Versioning](https://semver.org/lang/tr/) kullanır.
 
+## [1.1.2] - 2026-12-25
+
+### Düzeltildi
+- **Otomatik güncelleme Türkçe karakterli yollarda çalışmıyordu.** Güncelleme betiği `.cmd` dosyası olarak ANSI kodlamayla yazılıyor, `cmd.exe` ise OEM kod sayfasıyla okuyordu; `C:\Users\...\Yeni klasör (8)\...` gibi yollar "Yeni klas├╢r" olarak bozuluyor, `copy`/`start` başarısız oluyor ve uygulama bir daha açılamıyordu.
+- Güncelleme artık cmd yerine **PowerShell `-EncodedCommand`** (UTF-16LE base64) kullanıyor: yollar Unicode olarak taşınır, Türkçe/boşluklu klasörlerde sorunsuz çalışır.
+- Kopyalama 20 kez yeniden denenir (dosya kilidi gecikmelerine karşı), `Assets` klasörü (diller dahil) de güncellenir, geçici klasör iş bitince temizlenir.
+
 ## [1.1.1] - 2026-12-25
 
 ### Değişti
@@ -44,6 +51,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) esas alınır; s
 - **Arayüz:** Avalonia 11 + MVVM; animasyonlu sekme göstergesi, seçim yokken gizlenen ve seçilince yukarı kayan eylem çubuğu, sola gömülen menü öğeleri.
 - **Logo:** AWP dürbünü içinde katlanmış atölye haritası ve altında "CS" — uygulama ikonu (`.ico`), pencere ikonu ve kenar çubuğu logosu.
 
+[1.1.2]: https://github.com/BPLA25/CsgoLegacyWorkshop/releases/tag/v1.1.2
 [1.1.1]: https://github.com/BPLA25/CsgoLegacyWorkshop/releases/tag/v1.1.1
 [1.1.0]: https://github.com/BPLA25/CsgoLegacyWorkshop/releases/tag/v1.1.0
 [1.0.0]: https://github.com/BPLA25/CsgoLegacyWorkshop/releases/tag/v1.0.0
