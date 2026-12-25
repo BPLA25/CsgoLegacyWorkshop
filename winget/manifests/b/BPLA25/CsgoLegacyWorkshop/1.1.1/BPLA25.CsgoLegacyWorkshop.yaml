@@ -1,7 +1,7 @@
-# winget sürüm dosyası — yeni sürümde PackageVersion güncellenir,
+﻿# winget sürüm dosyası — yeni sürümde PackageVersion güncellenir,
 # installer dosyasındaki InstallerUrl / InstallerSha256 de yeni sürüme göre yenilenir.
 PackageIdentifier: BPLA25.CsgoLegacyWorkshop
-PackageVersion: 1.1.0
+PackageVersion: 1.1.1
 DefaultLocale: en-US
 ManifestType: version
 ManifestVersion: 1.6.0
