@@ -127,8 +127,8 @@ Bunun yanında atölyenin **tüm sayfalarını tarayıp** Legacy uyumlu bütün 
 
 | Sistem | Dosya | Boyut |
 |---|---|---|
-| 64-bit (önerilen) | `CsgoLegacyWorkshop-1.1.0-win-x64.zip` | 38,6 MB |
-| 32-bit | `CsgoLegacyWorkshop-1.1.0-win-x86.zip` | 35,8 MB |
+| 64-bit (önerilen) | `CsgoLegacyWorkshop-1.1.0-win-x64.zip` | 39,9 MB |
+| 32-bit | `CsgoLegacyWorkshop-1.1.0-win-x86.zip` | 36,8 MB |
 
 > SHA256 doğrulaması için: [SHA256SUMS-1.1.0.txt](https://github.com/BPLA25/CsgoLegacyWorkshop/releases/download/v1.1.0/SHA256SUMS-1.1.0.txt)
 

@@ -9,7 +9,7 @@ Installers:
       - RelativeFilePath: CsgoLegacyWorkshop.exe
         PortableCommandAlias: csgo-legacy-workshop
     InstallerUrl: https://github.com/BPLA25/CsgoLegacyWorkshop/releases/download/v1.1.0/CsgoLegacyWorkshop-1.1.0-win-x64.zip
-    InstallerSha256: D2EB4CF397373805F2F81C59C916EB59DE90E982C6247A5F07A7672C74494A52
+    InstallerSha256: 2AA13ECE566C1E0A9D2F55564F6771C47D4008B0E1D7755CC68CFBF74481E7C6
     ProductCode: BPLA25.CsgoLegacyWorkshop
   - Architecture: x86
     InstallerType: zip
@@ -18,7 +18,7 @@ Installers:
       - RelativeFilePath: CsgoLegacyWorkshop.exe
         PortableCommandAlias: csgo-legacy-workshop
     InstallerUrl: https://github.com/BPLA25/CsgoLegacyWorkshop/releases/download/v1.1.0/CsgoLegacyWorkshop-1.1.0-win-x86.zip
-    InstallerSha256: EDE563C3DC6D83D3BF09A55A76557517C1AA85CDB52490B9A214E33444FCADFF
+    InstallerSha256: 930B18A597DAA216A28A22A6B692BF0FEBF82A1F42F23EABDA4C2B1287EF0D45
     ProductCode: BPLA25.CsgoLegacyWorkshop
 ManifestType: installer
 ManifestVersion: 1.6.0
