@@ -3,6 +3,12 @@
 Bu projede tüm önemli değişiklikler bu dosyada tutulur.
 Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) esas alınır; sürümleme [Semantic Versioning](https://semver.org/lang/tr/) kullanır.
 
+## [1.1.1] - 2026-12-25
+
+### Değişti
+- Otomatik güncelleme akışının uçtan uca doğrulaması için sürüm yükseltmesi (v1.1.0 → v1.1.1).
+- Yeni sürüm algılandığında uygulama kendini indirip değiştirir ve yeniden başlatır; `Data` klasörü korunur.
+
 ## [1.1.0] - 2026-12-25
 
 ### Eklendi
@@ -38,5 +44,6 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) esas alınır; s
 - **Arayüz:** Avalonia 11 + MVVM; animasyonlu sekme göstergesi, seçim yokken gizlenen ve seçilince yukarı kayan eylem çubuğu, sola gömülen menü öğeleri.
 - **Logo:** AWP dürbünü içinde katlanmış atölye haritası ve altında "CS" — uygulama ikonu (`.ico`), pencere ikonu ve kenar çubuğu logosu.
 
+[1.1.1]: https://github.com/BPLA25/CsgoLegacyWorkshop/releases/tag/v1.1.1
 [1.1.0]: https://github.com/BPLA25/CsgoLegacyWorkshop/releases/tag/v1.1.0
 [1.0.0]: https://github.com/BPLA25/CsgoLegacyWorkshop/releases/tag/v1.0.0
