@@ -1,0 +1,85 @@
+name: Release
+
+# v* etiketi atıldığında (ör. v1.1.0) x64 ve x86 paketlerini derler,
+# zip'leri ve SHA256 dosyasını ilgili GitHub Release'ine ekler.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Depoyu çek
+        uses: actions/checkout@v4
+
+      - name: .NET 8 kur
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Sürümü etiketten al
+        id: ver
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $ver = $tag.TrimStart('v','V')
+          "version=$ver" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Test projesi varsa çalıştır
+        shell: pwsh
+        run: |
+          $tests = Get-ChildItem -Recurse -Filter "*.csproj" | Where-Object { $_.Name -match 'Tests' }
+          if ($tests) {
+            foreach ($t in $tests) { dotnet test $t.FullName -c Release --nologo }
+          } else {
+            Write-Host "Test projesi yok, atlanıyor."
+          }
+
+      - name: Publish x64 (self-contained, tek dosya)
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          dotnet publish CsgoLegacyWorkshop.csproj -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:Version=$v -p:InformationalVersion=$v -p:AssemblyVersion=$v.0 -p:FileVersion=$v.0 `
+            -o publish-x64 --nologo
+          Remove-Item publish-x64\*.pdb -ErrorAction SilentlyContinue
+          Compress-Archive -Path publish-x64\* -DestinationPath "CsgoLegacyWorkshop-$v-win-x64.zip" -CompressionLevel Optimal
+
+      - name: Publish x86 (self-contained, tek dosya)
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          dotnet publish CsgoLegacyWorkshop.csproj -c Release -r win-x86 --self-contained true `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:Version=$v -p:InformationalVersion=$v -p:AssemblyVersion=$v.0 -p:FileVersion=$v.0 `
+            -o publish-x86 --nologo
+          Remove-Item publish-x86\*.pdb -ErrorAction SilentlyContinue
+          Compress-Archive -Path publish-x86\* -DestinationPath "CsgoLegacyWorkshop-$v-win-x86.zip" -CompressionLevel Optimal
+
+      - name: SHA256 hesapla
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          Get-FileHash "CsgoLegacyWorkshop-$v-win-x64.zip","CsgoLegacyWorkshop-$v-win-x86.zip" -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
+            Set-Content "SHA256SUMS-$v.txt" -Encoding utf8
+          Get-Content "SHA256SUMS-$v.txt"
+
+      - name: GitHub Release'e yükle
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "v${{ steps.ver.outputs.version }} — CS:GO Legacy Workshop Maps"
+          generate_release_notes: true
+          files: |
+            CsgoLegacyWorkshop-${{ steps.ver.outputs.version }}-win-x64.zip
+            CsgoLegacyWorkshop-${{ steps.ver.outputs.version }}-win-x86.zip
+            SHA256SUMS-${{ steps.ver.outputs.version }}.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

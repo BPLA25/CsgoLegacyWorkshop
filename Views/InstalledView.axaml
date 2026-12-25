@@ -8,7 +8,7 @@
     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
       <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="3">
         <StackPanel Orientation="Horizontal" Spacing="10">
-          <TextBlock Text="Kurulu Haritalar" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" />
+          <TextBlock Text="{DynamicResource L_installedTitle}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" />
           <Border Classes="chip" VerticalAlignment="Center">
             <TextBlock Text="{Binding SummaryText}" FontSize="11" Foreground="{DynamicResource TextMuted}" />
           </Border>
@@ -25,14 +25,14 @@
                       Foreground="{DynamicResource TextMuted}" Margin="10,0,6,0" />
             <TextBox Grid.Column="1" Text="{Binding FilterText, Mode=TwoWay}" Background="Transparent"
                      BorderThickness="0" VerticalAlignment="Center" FontSize="12"
-                     Watermark="Harita filtrele..."
-                     ToolTip.Tip="Harita adı veya atölye başlığına göre filtreler" />
+                     Watermark="{DynamicResource L_filterWatermark}"
+                     ToolTip.Tip="{DynamicResource L_filterTip}" />
           </Grid>
         </Border>
-        <Button Content="Yenile" Classes="ghost" Height="38" Command="{Binding RefreshCommand}"
-                ToolTip.Tip="maps klasörünü yeniden tara" />
-        <Button Content="Klasörü Aç" Classes="ghost" Height="38" Command="{Binding OpenFolderCommand}"
-                ToolTip.Tip="csgo\maps klasörünü Windows Gezgini'nde açar" />
+        <Button Content="{DynamicResource L_refresh}" Classes="ghost" Height="38" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{DynamicResource L_refreshTip}" />
+        <Button Content="{DynamicResource L_openFolder}" Classes="ghost" Height="38" Command="{Binding OpenFolderCommand}"
+                ToolTip.Tip="{DynamicResource L_openFolderTip}" />
       </StackPanel>
     </Grid>
 
@@ -74,7 +74,7 @@
 
               <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="10,0,0,0">
                 <Border Background="{DynamicResource OkSoftBg}" CornerRadius="6" Padding="7,2" IsVisible="{Binding InstalledByApp}">
-                  <TextBlock Text="atölyeden" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
+                  <TextBlock Text="{DynamicResource L_fromWorkshop}" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
                 </Border>
                 <TextBlock Text="{Binding SizeText}" FontSize="11" Foreground="{DynamicResource TextMuted}"
                            VerticalAlignment="Center" MinWidth="56" TextAlignment="Right" />
@@ -90,29 +90,30 @@
             BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,10,0,0">
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="3">
-          <TextBlock Text="Listeden bir harita seçin (çift tıklamak oyunda açar)"
+          <TextBlock Text="{DynamicResource L_installedSelectHint}"
                      FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSoft}"
                      IsVisible="{Binding SelectedMap, Converter={x:Static ObjectConverters.IsNull}}" />
           <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding SelectedMap, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TextBlock Text="{Binding SelectedMap.MapName}" FontSize="13" FontWeight="SemiBold"
                        Foreground="{DynamicResource TextMain}" VerticalAlignment="Center" />
-            <Border Classes="chip">
-              <TextBlock Text="{Binding SelectedMap.LaunchArgs}" FontFamily="Consolas" FontSize="11"
-                         Foreground="{DynamicResource Accent2Brush}"
-                         ToolTip.Tip="Oyun içi konsola yapıştırın (map harita_adi)" />
+            <Border Classes="chip" ToolTip.Tip="{DynamicResource L_consoleCmdTip}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="{DynamicResource L_consoleCmd}" FontSize="10" Foreground="{DynamicResource TextFaint}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding SelectedMap.LaunchArgs}" FontFamily="Consolas" FontSize="11"
+                           Foreground="{DynamicResource Accent2Brush}" VerticalAlignment="Center" />
+              </StackPanel>
             </Border>
           </StackPanel>
-          <TextBlock FontSize="11" Foreground="{DynamicResource TextFaint}"
-                     Text="maps klasöründeki .bsp dosyaları listelenir; atölyeden kurulanlar işaretlidir." />
+          <TextBlock FontSize="11" Foreground="{DynamicResource TextFaint}" Text="{DynamicResource L_installedSub}" />
         </StackPanel>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,0,0">
-          <Button Content="Oyunda Aç (+map)" Classes="primary" Command="{Binding LaunchSelectedCommand}"
-                  ToolTip.Tip="csgo.exe'yi +map harita_adi ile başlatır (oyun kapalıyken)" />
-          <Button Content="Komutu Kopyala" Classes="ghost" Command="{Binding CopyCommandCommand}"
-                  ToolTip.Tip="'map harita_adi' metnini panoya kopyalar" />
-          <Button Content="Sil" Classes="ghost" Command="{Binding DeleteSelectedCommand}"
-                  ToolTip.Tip=".bsp dosyasını csgo\maps klasöründen siler" />
+          <Button Content="{DynamicResource L_launch}" Classes="primary" Command="{Binding LaunchSelectedCommand}"
+                  ToolTip.Tip="{DynamicResource L_launchTip}" />
+          <Button Content="{DynamicResource L_copyCmd}" Classes="ghost" Command="{Binding CopyCommandCommand}"
+                  ToolTip.Tip="{DynamicResource L_copyCmdTip}" />
+          <Button Content="{DynamicResource L_delete}" Classes="ghost" Command="{Binding DeleteSelectedCommand}"
+                  ToolTip.Tip="{DynamicResource L_deleteTip}" />
         </StackPanel>
       </Grid>
     </Border>

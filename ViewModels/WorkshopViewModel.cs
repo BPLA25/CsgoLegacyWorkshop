@@ -8,63 +8,44 @@ using CsgoLegacyWorkshop.Services;
 namespace CsgoLegacyWorkshop.ViewModels;
 
 /// <summary>
-/// Atölye sayfası: CS2/CS:GO atölyesinde arama (Hepsi / Legacy / CS2 kategorileri), sayfalı kart ızgarası ve kurulum.
-/// "Legacy" kategorisinde atölyenin tamamı taranarak bulunan tüm eski CS:GO haritaları yerel olarak aranır
-/// ve sayfalanır (sayfa başına 48 kart — bellek dostu).
+/// Atölye sayfası: CS2/CS:GO atölyesinde arama (Hepsi / Legacy / CS2 / Favoriler), sayfalı kart ızgarası,
+/// favoriler, toplu kurulum kuyruğu ve indirme iptali.
 /// </summary>
 public partial class WorkshopViewModel : ObservableObject
 {
-    /// <summary>Sayfa başına öğe sayısı — Ayarlar'dan değiştirilebilir (24 / 48 / 96).</summary>
-    [ObservableProperty] private int _pageSize = 48;
-
-    /// <summary>Izgara (kart) görünümü — Ayarlar'dan seçilir; kapalıyken liste görünümü.</summary>
-    [ObservableProperty] private bool _isGrid;
-
-    /// <summary>Liste satırlarında küçük önizleme gösterilsin mi.</summary>
-    [ObservableProperty] private bool _showListPreview = true;
-
-    public bool IsList => !IsGrid;
-
-    partial void OnIsGridChanged(bool value) => OnPropertyChanged(nameof(IsList));
-
-    /// <summary>Ayarlar sayfasındaki tercihleri uygular (sayfa boyutu değişince görünüm anında yenilenir).</summary>
-    public void ApplySettings(AppSettings settings)
-    {
-        IsGrid = string.Equals(settings.ViewMode, "Izgara", StringComparison.OrdinalIgnoreCase);
-        ShowListPreview = settings.ShowListPreview;
-
-        var newSize = settings.PageSize <= 0 ? 48 : settings.PageSize;
-        if (PageSize != newSize)
-        {
-            PageSize = newSize;
-            Page = 1;
-            if (ArchiveMode) ApplyArchiveFilter();
-            else
-            {
-                UpdatePageSlice();
-                BuildInfoTexts();
-            }
-        }
-    }
-
     private readonly WorkshopClient _client;
     private readonly WorkshopInstaller _installer;
     private readonly InstalledMapService _maps;
     private readonly SteamPaths _paths;
     private readonly LegacyArchiveService _archive;
+    private readonly FavoritesService _favorites;
     private readonly Action<string> _status;
 
     private CancellationTokenSource? _crawlCts;
     private CancellationTokenSource? _filterCts;
+    private CancellationTokenSource? _installCts;
 
     /// <summary>Son atölye aramasının 30'luk sayfası.</summary>
     private readonly List<WorkshopItem> _all = new();
 
-    /// <summary>Arşiv modunda aramanın süzgecinden geçen tam liste; ekrana yalnızca sayfa dilimi verilir.</summary>
+    /// <summary>Ekrana verilen süzülmüş liste (sayfa dilimi buradan alınır).</summary>
     private List<WorkshopItem> _filtered = new();
 
+    /// <summary>Toplu kurulum kuyruğu: eklenme sırasıyla harita ID'leri.</summary>
+    private readonly List<WorkshopItem> _queue = new();
+
+    private bool _applyingSettings;
+
     public ObservableCollection<WorkshopItem> Items { get; } = new();
-    public IReadOnlyList<string> SortOptions => WorkshopClient.SortChoices;
+    public ObservableCollection<string> SortOptions { get; } = new();
+    private string _appliedSort = "";
+
+    [ObservableProperty] private int _pageSize = 48;
+    [ObservableProperty] private bool _isGrid;
+    [ObservableProperty] private bool _showListPreview = true;
+
+    public bool IsList => !IsGrid;
+    partial void OnIsGridChanged(bool value) => OnPropertyChanged(nameof(IsList));
 
     [ObservableProperty] private string _searchText = "";
     [ObservableProperty] private string _selectedSort = "Popüler";
@@ -90,21 +71,96 @@ public partial class WorkshopViewModel : ObservableObject
     [ObservableProperty] private int _crawlPercent;
     [ObservableProperty] private string _categoryInfo = "";
 
+    /// <summary>Kuyrukta bekleyen harita sayısı (düğme etiketi için).</summary>
+    [ObservableProperty] private int _queueCount;
+    /// <summary>Kuyruk toplu kurulumu çalışıyor mu?</summary>
+    [ObservableProperty] private bool _isQueueRunning;
+
     public event Action? InstalledChanged;
+    public event Action? FavoritesChanged;
 
     public void ReportStatus(string message) => _status(message);
 
     public WorkshopViewModel(WorkshopClient client, WorkshopInstaller installer, InstalledMapService maps,
-        SteamPaths paths, LegacyArchiveService archive, Action<string> status)
+        SteamPaths paths, LegacyArchiveService archive, FavoritesService favorites, Action<string> status)
     {
         _client = client;
         _installer = installer;
         _maps = maps;
         _paths = paths;
         _archive = archive;
+        _favorites = favorites;
         _status = status;
 
+        RebuildSortOptions();
         CategoryInfo = BuildArchiveSummary();
+        RefreshFavoritesFlag(_archive.Items);
+    }
+
+    private void RebuildSortOptions()
+    {
+        var previousKey = SortKeyFor(SelectedSort);
+        SortOptions.Clear();
+        SortOptions.Add(Loc.T("sortPopular"));
+        SortOptions.Add(Loc.T("sortTrend"));
+        SortOptions.Add(Loc.T("sortNew"));
+
+        _applyingSettings = true;
+        SelectedSort = SortKeyFor(previousKey) == "trend" ? Loc.T("sortTrend")
+            : SortKeyFor(previousKey) == "recent" ? Loc.T("sortNew")
+            : Loc.T("sortPopular");
+        _appliedSort = SelectedSort;
+        _applyingSettings = false;
+    }
+
+    private static string SortKeyFor(string? localizedSort)
+    {
+        if (localizedSort == Loc.T("sortTrend")) return "trend";
+        if (localizedSort == Loc.T("sortNew")) return "recent";
+        return "toprated";
+    }
+
+    // ---------- Ayarlar (dil değişince veya Ayarlar'dan) ----------
+
+    public void ApplySettings(AppSettings settings)
+    {
+        _applyingSettings = true;
+        IsGrid = string.Equals(settings.ViewMode, "Izgara", StringComparison.OrdinalIgnoreCase);
+        ShowListPreview = settings.ShowListPreview;
+
+        var newSize = settings.PageSize <= 0 ? 48 : settings.PageSize;
+        if (PageSize != newSize)
+        {
+            PageSize = newSize;
+            Page = 1;
+        }
+
+        _applyingSettings = false;
+
+        if (ArchiveMode) ApplyArchiveFilter();
+        else
+        {
+            UpdatePageSlice();
+            BuildInfoTexts();
+        }
+    }
+
+    /// <summary>Dil değiştiğinde türetilmiş metinleri ve hata mesajlarını yeniler.</summary>
+    public void RefreshLocalization()
+    {
+        RebuildSortOptions();
+        OnPropertyChanged(nameof(CategoryLegacyText));
+        OnPropertyChanged(nameof(CategoryFavText));
+        OnPropertyChanged(nameof(QueueText));
+        BuildInfoTexts();
+        RefreshItemBadges();
+    }
+
+    private void RefreshItemBadges()
+    {
+        // Kartlardaki "KURULU/KUYRUKTA" gibi öğe üstü metinler XAML'de Localize markup ile çözülür;
+        // burada yalnızca liste metinleri yenilenir.
+        OnPropertyChanged(nameof(Items));
     }
 
     // ---------- Sayfalama ----------
@@ -125,6 +181,7 @@ public partial class WorkshopViewModel : ObservableObject
         NotifyPager();
         OnPropertyChanged(nameof(SortEnabled));
     }
+
     partial void OnPageChanged(int value) => NotifyPager();
     partial void OnTotalPagesChanged(int value) => NotifyPager();
 
@@ -133,7 +190,7 @@ public partial class WorkshopViewModel : ObservableObject
     {
         if (IsBusy || Page >= TotalPages) return;
 
-        if (ArchiveMode)
+        if (ArchiveMode || SelectedCategory == "Favoriler")
         {
             Page++;
             UpdatePageSlice();
@@ -150,7 +207,7 @@ public partial class WorkshopViewModel : ObservableObject
     {
         if (IsBusy || Page <= 1) return;
 
-        if (ArchiveMode)
+        if (ArchiveMode || SelectedCategory == "Favoriler")
         {
             Page--;
             UpdatePageSlice();
@@ -166,16 +223,13 @@ public partial class WorkshopViewModel : ObservableObject
     private async Task FirstPageAsync()
     {
         if (IsBusy || Page <= 1) return;
-
-        if (ArchiveMode)
+        Page = 1;
+        if (ArchiveMode || SelectedCategory == "Favoriler")
         {
-            Page = 1;
             UpdatePageSlice();
             BuildInfoTexts();
             return;
         }
-
-        Page = 1;
         await RunSearchAsync();
     }
 
@@ -183,33 +237,47 @@ public partial class WorkshopViewModel : ObservableObject
     private async Task LastPageAsync()
     {
         if (IsBusy || Page >= TotalPages) return;
-
-        if (ArchiveMode)
+        Page = TotalPages;
+        if (ArchiveMode || SelectedCategory == "Favoriler")
         {
-            Page = TotalPages;
             UpdatePageSlice();
             BuildInfoTexts();
             return;
         }
-
-        Page = TotalPages;
         await RunSearchAsync();
     }
 
     // ---------- Sıralama ----------
 
-    public bool IsSortPopular => SelectedSort == "Popüler";
-    public bool IsSortTrend => SelectedSort == "Trend";
-    public bool IsSortRecent => SelectedSort == "Yeni";
+    public bool IsSortPopular => SortKeyFor(SelectedSort) == "toprated";
+    public bool IsSortTrend => SortKeyFor(SelectedSort) == "trend";
+    public bool IsSortRecent => SortKeyFor(SelectedSort) == "recent";
 
-    /// <summary>Legacy arşivinde sıralama atölye sıralamasına göre sabittir; piller devre dışı kalır.</summary>
-    public bool SortEnabled => !IsCategoryLegacy && !IsBusy;
+    public bool SortEnabled => !ArchiveMode && SelectedCategory != "Favoriler" && !IsBusy;
 
     partial void OnSelectedSortChanged(string value)
     {
         OnPropertyChanged(nameof(IsSortPopular));
         OnPropertyChanged(nameof(IsSortTrend));
         OnPropertyChanged(nameof(IsSortRecent));
+
+        if (_applyingSettings || string.IsNullOrEmpty(value) || value == _appliedSort) return;
+        _appliedSort = value;
+
+        Avalonia.Threading.Dispatcher.UIThread.Post(async () => await ApplySortChangeAsync());
+    }
+
+    private async Task ApplySortChangeAsync()
+    {
+        Page = 1;
+
+        if (ArchiveMode || SelectedCategory == "Favoriler")
+        {
+            ApplyArchiveFilter();
+            return;
+        }
+
+        await RunSearchAsync();
     }
 
     [RelayCommand]
@@ -219,9 +287,8 @@ public partial class WorkshopViewModel : ObservableObject
         SelectedSort = sort;
         Page = 1;
 
-        if (SelectedCategory == "Legacy")
+        if (ArchiveMode || SelectedCategory == "Favoriler")
         {
-            // Legacy arşivi atölye sıralamasından bağımsızdır; sadece yerel görünümü tazele.
             ApplyArchiveFilter();
             return;
         }
@@ -229,12 +296,18 @@ public partial class WorkshopViewModel : ObservableObject
         await RunSearchAsync();
     }
 
-    // ---------- Kategori (Hepsi / Legacy / CS2) ----------
+    // ---------- Kategori (Hepsi / Legacy / CS2 / Favoriler) ----------
 
     public bool IsCategoryAll => SelectedCategory == "Hepsi";
     public bool IsCategoryLegacy => SelectedCategory == "Legacy";
     public bool IsCategoryCs2 => SelectedCategory == "CS2";
-    public string CategoryLegacyText => _archive.Items.Count > 0 ? $"Legacy ✓ {_archive.Items.Count}" : "Legacy ✓";
+    public bool IsCategoryFav => SelectedCategory == "Favoriler";
+
+    public string CategoryLegacyText => _archive.Items.Count > 0
+        ? Loc.F("catLegacy", _archive.Items.Count)
+        : Loc.T("catLegacyEmpty");
+
+    public string CategoryFavText => _favorites.Count > 0 ? $"{Loc.T("catFav")} ({_favorites.Count})" : Loc.T("catFav");
 
     [RelayCommand]
     private void SetCategory(string? category)
@@ -248,6 +321,7 @@ public partial class WorkshopViewModel : ObservableObject
         OnPropertyChanged(nameof(IsCategoryAll));
         OnPropertyChanged(nameof(IsCategoryLegacy));
         OnPropertyChanged(nameof(IsCategoryCs2));
+        OnPropertyChanged(nameof(IsCategoryFav));
         OnPropertyChanged(nameof(SortEnabled));
 
         Page = 1;
@@ -257,9 +331,13 @@ public partial class WorkshopViewModel : ObservableObject
             ArchiveMode = true;
             ApplyArchiveFilter();
 
-            // Arşiv tamamlanmamışsa arka planda kaldığı yerden devam et.
             if (!_archive.IsComplete && !IsCrawling)
                 _ = CrawlLegacyAsync(restart: false);
+        }
+        else if (value == "Favoriler")
+        {
+            ArchiveMode = false;
+            ApplyFavoritesFilter();
         }
         else
         {
@@ -279,11 +357,15 @@ public partial class WorkshopViewModel : ObservableObject
     public bool CanInstall => SelectedItem is { IsLegacy: true } && !IsBusy;
     public bool HasSelection => SelectedItem is not null;
 
-    // ---------- Arama metni (Legacy modunda canlı yerel filtre + URL algılama) ----------
+    /// <summary>İndirme sırasında "İptal" düğmesinin görünürlüğü.</summary>
+    public bool ShowCancelInstall => IsInstalling;
+
+    partial void OnIsInstallingChanged(bool value) => OnPropertyChanged(nameof(ShowCancelInstall));
+
+    // ---------- Arama metni (URL algılama + Legacy arşivinde canlı filtre) ----------
 
     partial void OnSearchTextChanged(string value)
     {
-        // Atölye bağlantısı yapıştırıldıysa (veya \"id=...\" / salt sayı) anında o haritayı getir.
         if (WorkshopClient.ExtractWorkshopId(value) is not null)
         {
             _filterCts?.Cancel();
@@ -320,17 +402,14 @@ public partial class WorkshopViewModel : ObservableObject
         await OpenFromUrlAsync();
     }
 
-    /// <summary>
-    /// Arama kutusundaki atölye bağlantısından (veya ID'den) tek haritayı Steam API'sinden çeker,
-    /// kart olarak gösterir ve seçer. Böylece arama yapmadan doğrudan linkteki haritaya ulaşılır.
-    /// </summary>
+    /// <summary>Arama kutusundaki atölye bağlantısından (veya ID'den) tek haritayı getirir ve seçer.</summary>
     [RelayCommand]
     private async Task OpenFromUrlAsync()
     {
         var id = WorkshopClient.ExtractWorkshopId(SearchText);
         if (id is null)
         {
-            _status("Bağlantıda atölye ID'si bulunamadı. Örnek: https://steamcommunity.com/sharedfiles/filedetails/?id=122443683");
+            _status(Loc.T("searchNone"));
             return;
         }
 
@@ -338,16 +417,18 @@ public partial class WorkshopViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            _status($"Atölye bağlantısı açılıyor (ID {id})...");
+            _status(Loc.T("scanningWorkshop"));
             var item = await _client.GetByIdAsync(id);
 
             if (item is null)
             {
-                _status($"Atölye öğesi bulunamadı: {id}. Bağlantıyı ve internet bağlantınızı kontrol edin.");
+                _status(Loc.F("workshopReadError", id));
                 return;
             }
 
-            // Sonuçları bu tek öğeyle değiştir ve kategoriden bağımsız göster.
+            item.IsFavorite = _favorites.Contains(item.Id);
+            item.IsQueued = IsQueued(item.Id);
+
             _all.Clear();
             _all.Add(item);
             _filtered = _all;
@@ -360,13 +441,12 @@ public partial class WorkshopViewModel : ObservableObject
             BuildInfoTexts();
             SelectedItem = item;
 
-            _status(item.IsLegacy
-                ? $"Bağlantıdan alındı: {item.Title} — CS:GO Legacy uyumlu, 'Legacy'ye Kur' ile yükleyebilirsiniz."
-                : $"Bağlantıdan alındı: {item.Title} — CS2 haritası, CS:GO Legacy'de çalışmaz.");
+            _status(item.IsLegacy ? Loc.F("instDone", item.Title) : Loc.F("instCs2Only", item.Title));
+            if (item.IsLegacy) _status(Loc.F("workshopReadCount", 1, 1));
         }
         catch (Exception ex)
         {
-            _status("Bağlantı açılamadı: " + ex.Message);
+            _status(Loc.F("workshopReadError", ex.Message));
         }
         finally
         {
@@ -378,16 +458,19 @@ public partial class WorkshopViewModel : ObservableObject
 
     // ---------- Legacy arşiv taraması ----------
 
-    private string BuildArchiveSummary() => _archive.Items.Count == 0
-        ? "Arşiv henüz boş — 'Tümünü Tara' ile atölyedeki tüm Legacy haritaları toplayın."
-        : _archive.IsComplete
-            ? $"Tüm Legacy arşivi: {_archive.Items.Count} harita  •  {_archive.ScannedPages.Count}/{_archive.TotalPages} sayfa  •  güncelleme {_archive.UpdatedAt:dd.MM.yyyy HH:mm}"
-            : $"Tüm Legacy arşivi: {_archive.Items.Count} harita  •  {_archive.ScannedPages.Count}/{_archive.TotalPages} sayfa tarandı (devam ediyor)";
+    private string BuildArchiveSummary()
+    {
+        if (_archive.Items.Count == 0) return Loc.T("archiveEmptySummary");
+
+        var date = _archive.UpdatedAt.ToString("dd.MM.yyyy HH:mm");
+        return _archive.IsComplete
+            ? Loc.F("archiveCompleteSummary", _archive.Items.Count, _archive.ScannedPages.Count, _archive.TotalPages, date)
+            : Loc.F("archiveProgressSummary", _archive.Items.Count, _archive.ScannedPages.Count, _archive.TotalPages);
+    }
 
     [RelayCommand]
     private async Task CrawlLegacyAsync() => await CrawlLegacyAsync(restart: false);
 
-    /// <summary>Arşivi baştan tarar (tüm sayfalar).</summary>
     [RelayCommand]
     private async Task RestartCrawlAsync() => await CrawlLegacyAsync(restart: true);
 
@@ -405,9 +488,9 @@ public partial class WorkshopViewModel : ObservableObject
         }
 
         var startPage = restart ? 1 : Math.Max(1, _archive.NextMissingPage);
-        CrawlInfo = restart ? "Atölye baştan taranıyor..." : $"Kaldığı yerden devam: sayfa {startPage}...";
+        CrawlInfo = restart ? Loc.T("crawlStartingRestart") : Loc.F("crawlStartingResume", startPage);
         CrawlPercent = 0;
-        _status("Atölye taranıyor (tüm Legacy haritalar toplanıyor)...");
+        _status(Loc.T("scanningWorkshop"));
         ApplyArchiveFilter();
 
         try
@@ -416,28 +499,29 @@ public partial class WorkshopViewModel : ObservableObject
             {
                 CrawlPercent = total > 0 ? (int)(scanned * 100.0 / total) : 0;
                 CrawlInfo = total > 0
-                    ? $"Taranıyor: {scanned}/{total} sayfa (%{CrawlPercent})  •  {found} Legacy harita"
-                    : $"Taranıyor: sayfa {scanned}  •  {found} Legacy harita";
+                    ? Loc.F("crawlProgress", scanned, total, CrawlPercent, found)
+                    : Loc.F("crawlProgressNoTotal", scanned, found);
                 CategoryInfo = BuildArchiveSummary();
                 OnPropertyChanged(nameof(CategoryLegacyText));
             }, _crawlCts.Token);
 
+            RefreshFavoritesFlag(_archive.Items);
             ApplyArchiveFilter();
             _status(_archive.IsComplete
-                ? $"Tarama tamamlandı: {_archive.Items.Count} Legacy harita bulundu ({_archive.ScannedPages.Count}/{_archive.TotalPages} sayfa)."
-                : $"Tarama duraklatıldı: {_archive.Items.Count} Legacy harita ({_archive.ScannedPages.Count}/{_archive.TotalPages} sayfa).");
+                ? Loc.F("crawlDone", _archive.Items.Count, _archive.ScannedPages.Count, _archive.TotalPages)
+                : Loc.F("crawlStopped", _archive.Items.Count, _archive.ScannedPages.Count, _archive.TotalPages));
         }
         catch (OperationCanceledException)
         {
             _archive.Save();
             ApplyArchiveFilter();
-            _status($"Tarama iptal edildi: {_archive.Items.Count} Legacy harita ({_archive.ScannedPages.Count}/{_archive.TotalPages} sayfa).");
+            _status(Loc.F("crawlCancelled", _archive.Items.Count, _archive.ScannedPages.Count, _archive.TotalPages));
         }
         catch (Exception ex)
         {
             _archive.Save();
             ApplyArchiveFilter();
-            _status("Legacy tarama hatası: " + ex.Message);
+            _status(Loc.F("crawlError", ex.Message));
         }
         finally
         {
@@ -466,9 +550,184 @@ public partial class WorkshopViewModel : ObservableObject
             item.IsInstalled = item.IsLegacy && installedNames.Contains(SanitizeMapName(item.Title));
     }
 
+    private void RefreshFavoritesFlag(IEnumerable<WorkshopItem> items)
+    {
+        foreach (var item in items) item.IsFavorite = _favorites.Contains(item.Id);
+    }
+
+    // ---------- Favoriler ----------
+
+    [RelayCommand]
+    private void ToggleFavorite(WorkshopItem? item)
+    {
+        item ??= SelectedItem;
+        if (item is null) return;
+
+        if (_favorites.Contains(item.Id))
+        {
+            _favorites.Remove(item.Id);
+            item.IsFavorite = false;
+            _status(Loc.T("ctxAddFav") + " → " + item.Title);
+        }
+        else
+        {
+            _favorites.Add(item);
+            item.IsFavorite = true;
+            _status(Loc.T("ctxAddFav") + " ✓ " + item.Title);
+        }
+
+        OnPropertyChanged(nameof(CategoryFavText));
+        FavoritesChanged?.Invoke();
+
+        if (SelectedCategory == "Favoriler") ApplyFavoritesFilter();
+    }
+
+    private void ApplyFavoritesFilter()
+    {
+        var tokens = SearchQuery.Tokenize(SearchText);
+        var favs = _favorites.GetItems();
+        _filtered = tokens.Count == 0 ? favs : favs.Where(i => SearchQuery.Matches(i, tokens)).ToList();
+
+        MarkInstalled(_filtered);
+        RefreshFavoritesFlag(_filtered);
+        foreach (var item in _filtered) item.IsQueued = IsQueued(item.Id);
+
+        ArchiveMode = false;
+        Page = 1;
+        UpdatePageSlice();
+        BuildInfoTexts();
+    }
+
+    // ---------- Toplu kurulum kuyruğu ----------
+
+    public bool IsQueued(string id) => _queue.Any(q => q.Id == id);
+
+    [RelayCommand]
+    private void ToggleQueue(WorkshopItem? item)
+    {
+        item ??= SelectedItem;
+        if (item is null) return;
+
+        if (!item.IsLegacy)
+        {
+            _status(Loc.T("instCs2Only"));
+            return;
+        }
+
+        if (IsQueued(item.Id))
+        {
+            _queue.RemoveAll(q => q.Id == item.Id);
+            item.IsQueued = false;
+        }
+        else
+        {
+            if (!item.IsInstalled)
+            {
+                _queue.Add(item);
+                item.IsQueued = true;
+            }
+        }
+
+        QueueCount = _queue.Count;
+        OnPropertyChanged(nameof(HasQueue));
+    }
+
+    public bool HasQueue => QueueCount > 0;
+
+    /// <summary>Kuyruk düğmesinin etiketi: "Kuyruğu Kur (3)".</summary>
+    public string QueueText => Loc.F("queueInstall", QueueCount);
+
+    partial void OnQueueCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(HasQueue));
+        OnPropertyChanged(nameof(QueueText));
+    }
+
+    /// <summary>Kuyruktaki tüm haritaları sırayla indirir ve kurar.</summary>
+    [RelayCommand]
+    private async Task InstallQueueAsync()
+    {
+        if (IsQueueRunning || _queue.Count == 0) return;
+
+        if (!_paths.IsFound || string.IsNullOrEmpty(_paths.MapsFolder))
+        {
+            _status(Loc.T("mapsFolderNotFound"));
+            return;
+        }
+
+        IsQueueRunning = true;
+        IsBusy = true;
+        IsInstalling = true;
+        HasProgress = true;
+        ProgressIndeterminate = true;
+        OnPropertyChanged(nameof(CanInstall));
+
+        var total = _queue.Count;
+        var ok = 0;
+        var failed = 0;
+
+        var snapshot = _queue.ToList();
+        try
+        {
+            for (var i = 0; i < snapshot.Count; i++)
+            {
+                var item = snapshot[i];
+                var progress = new Progress<string>(text =>
+                {
+                    if (!text.StartsWith("İndiriliyor") && !text.StartsWith("Downloading") && !Loc.T("instDownloadingPct").StartsWith("%"))
+                    {
+                        ResultInfo = text;
+                    }
+                    else
+                    {
+                        ResultInfo = text;
+                    }
+                });
+                var percent = new Progress<double>(p => ProgressValue = p);
+
+                _status(Loc.F("installingProgress", i + 1, total, item.Title));
+                ProgressValue = 0;
+                ProgressIndeterminate = true;
+
+                var result = await _installer.InstallAsync(item, _paths.MapsFolder, progress, percent,
+                    _installCts?.Token ?? CancellationToken.None);
+                if (_installCts is { IsCancellationRequested: true }) { failed++; break; }
+
+                if (result.Success)
+                {
+                    ok++;
+                    foreach (var mapName in result.InstalledMaps) _maps.RecordWorkshopMap(mapName, item);
+                    item.IsInstalled = true;
+                    _queue.RemoveAll(q => q.Id == item.Id);
+                    item.IsQueued = false;
+                    InstalledChanged?.Invoke();
+                }
+                else
+                {
+                    failed++;
+                    ResultInfo = result.Message;
+                    _status(result.Message);
+                }
+            }
+        }
+        finally
+        {
+            IsQueueRunning = false;
+            IsBusy = false;
+            IsInstalling = false;
+            HasProgress = false;
+            _installCts?.Dispose();
+            _installCts = null;
+            QueueCount = _queue.Count;
+            OnPropertyChanged(nameof(CanInstall));
+            OnPropertyChanged(nameof(HasQueue));
+        }
+
+        _status(Loc.F("queueDone", ok, failed));
+    }
+
     // ---------- Filtreleme + sayfa dilimi ----------
 
-    /// <summary>Legacy arşivini arama kelimelerine göre süzer, ilk sayfaya döner ve ekrana yazar.</summary>
     private void ApplyArchiveFilter()
     {
         var tokens = SearchQuery.Tokenize(SearchText);
@@ -477,6 +736,9 @@ public partial class WorkshopViewModel : ObservableObject
             : _archive.Items.Where(i => SearchQuery.Matches(i, tokens)).ToList();
 
         MarkInstalled(_filtered);
+        RefreshFavoritesFlag(_filtered);
+        foreach (var item in _filtered) item.IsQueued = IsQueued(item.Id);
+
         ArchiveMode = true;
         Page = 1;
         UpdatePageSlice();
@@ -484,7 +746,6 @@ public partial class WorkshopViewModel : ObservableObject
         OnPropertyChanged(nameof(CategoryLegacyText));
     }
 
-    /// <summary>Atölye aramasının _all listesini kategoriye göre süzer ve ekrana yazar.</summary>
     private void ApplySearchFilter()
     {
         _filtered = SelectedCategory == "CS2"
@@ -492,20 +753,22 @@ public partial class WorkshopViewModel : ObservableObject
             : _all.ToList();
 
         MarkInstalled(_filtered);
+        RefreshFavoritesFlag(_filtered);
+        foreach (var item in _filtered) item.IsQueued = IsQueued(item.Id);
+
         ArchiveMode = false;
         UpdatePageSlice();
         BuildInfoTexts();
     }
 
-    /// <summary>Ekrandaki Items koleksiyonunu yalnızca geçerli sayfanın kartlarıyla doldurur (en fazla PageSize).</summary>
     private void UpdatePageSlice()
     {
-        if (ArchiveMode)
+        var isLocal = ArchiveMode || SelectedCategory == "Favoriler";
+        if (isLocal)
         {
             var total = _filtered.Count;
             TotalPages = Math.Max(1, (total + PageSize - 1) / PageSize);
-            if (Page > TotalPages) Page = TotalPages;
-            if (Page < 1) Page = 1;
+            Page = Math.Clamp(Page, 1, TotalPages);
 
             Items.Clear();
             var start = (Page - 1) * PageSize;
@@ -533,38 +796,40 @@ public partial class WorkshopViewModel : ObservableObject
 
         if (ArchiveMode)
         {
-            var pagesText = _archive.TotalPages > 0
-                ? $"{_archive.ScannedPages.Count}/{_archive.TotalPages} sayfa tarandı"
-                : "taranmadı";
-            PageInfo = $"{_filtered.Count} Legacy harita  •  {pagesText}";
+            PageInfo = _archive.TotalPages > 0
+                ? Loc.F("pageInfoArchive", _filtered.Count, _archive.ScannedPages.Count, _archive.TotalPages)
+                : Loc.F("pageInfoArchiveNoScan", _filtered.Count);
 
             EmptyHint = IsCrawling
-                ? "Atölye taranıyor, Legacy haritalar toplanıyor... Birkaç saniye içinde liste dolmaya başlar."
+                ? Loc.T("emptyArchiveCrawling")
                 : _archive.Items.Count == 0
-                    ? "Arşiv henüz boş. 'Tümünü Tara' düğmesine basarak atölyedeki tüm Legacy haritaları toplayın."
-                    : "Arama kriterine uyan Legacy harita bulunamadı. Arama kutusunu temizleyince tüm arşiv görünür.";
+                    ? Loc.T("emptyArchiveEmpty")
+                    : Loc.T("emptyArchiveNoMatch");
             CategoryInfo = BuildArchiveSummary();
+        }
+        else if (SelectedCategory == "Favoriler")
+        {
+            PageInfo = $"{_filtered.Count}";
+            EmptyHint = Loc.T("emptyFavorites");
         }
         else
         {
-            PageInfo = $"{_filtered.Count} öğe  •  sayfa {Page}/{TotalPages}  •  bu sayfada {legacyCount}/{_all.Count} eski";
+            PageInfo = Loc.F("pageInfoSearch", _filtered.Count, Page, TotalPages, legacyCount, _all.Count);
             EmptyHint = _all.Count == 0
-                ? "Aramanızla eşleşen harita bulunamadı. Farklı bir kelime deneyin (örn. aim, surf, bhop, de_) veya aramayı temizleyip tekrar deneyin."
+                ? Loc.T("emptySearch")
                 : SelectedCategory == "CS2"
-                    ? "Bu sayfadaki haritaların hepsi CS:GO Legacy uyumlu; CS2 haritası yok. 'Hepsi' ya da 'Legacy' kategorisine geçin."
-                    : "Sonuç yok.";
+                    ? Loc.T("emptyCs2")
+                    : Loc.T("emptyGeneric");
         }
     }
 
-    // ---------- Atölye sayfası araması (Hepsi / CS2) ----------
+    // ---------- Atölye sayfası araması ----------
 
-    /// <summary>Ara düğmesi / Enter: her zaman 1. sayfadan baştan arar; bağlantı yapıştırıldıysa o haritayı açar.</summary>
     [RelayCommand]
     private async Task SearchFromFirstPageAsync()
     {
         Page = 1;
 
-        // Arama kutusuna atölye bağlantısı (veya ID) yapıştırıldıysa doğrudan o haritayı getir.
         if (WorkshopClient.ExtractWorkshopId(SearchText) is not null)
         {
             await OpenFromUrlAsync();
@@ -578,6 +843,12 @@ public partial class WorkshopViewModel : ObservableObject
             return;
         }
 
+        if (SelectedCategory == "Favoriler")
+        {
+            ApplyFavoritesFilter();
+            return;
+        }
+
         await RunSearchAsync();
     }
 
@@ -588,15 +859,14 @@ public partial class WorkshopViewModel : ObservableObject
 
         try
         {
-            _status("Atölye taranıyor...");
+            _status(Loc.T("scanningWorkshop"));
             SelectedItem = null;
             ResultInfo = "";
 
-            var sort = WorkshopClient.SortKey(SelectedSort);
+            var sort = SortKeyFor(SelectedSort);
             var query = SearchText?.Trim() ?? "";
             var found = await _client.SearchAsync(query, sort, Page);
 
-            // Sayfa taşmışsa (ör. son sayfadayken yeni veri azaldı) boş kalmasın diye geri sar.
             var guard = 0;
             while (found.Count == 0 && Page > 1 && guard < 3)
             {
@@ -613,8 +883,8 @@ public partial class WorkshopViewModel : ObservableObject
 
             ApplySearchFilter();
             _status(found.Count == 0
-                ? "Aramanızla eşleşen harita bulunamadı."
-                : $"{_all.Count} öğe okundu ({_all.Count(i => i.IsLegacy)} tanesi CS:GO Legacy uyumlu).");
+                ? Loc.T("searchNone")
+                : Loc.F("workshopReadCount", _all.Count, _all.Count(i => i.IsLegacy)));
         }
         catch (Exception ex)
         {
@@ -622,11 +892,11 @@ public partial class WorkshopViewModel : ObservableObject
             _filtered.Clear();
             Items.Clear();
             IsEmpty = true;
-            EmptyHint = "Atölyeye ulaşılamadı (ağ hatası). İnternet bağlantınızı kontrol edip tekrar deneyin.";
-            PageInfo = "sayfa yüklenemedi";
+            EmptyHint = Loc.T("workshopReadError");
+            PageInfo = "";
             TotalCount = 0;
             LegacyCount = 0;
-            _status("Atölye okunamadı (ağ hatası): " + ex.Message);
+            _status(Loc.F("workshopReadError", ex.Message));
         }
         finally
         {
@@ -635,16 +905,16 @@ public partial class WorkshopViewModel : ObservableObject
         }
     }
 
-    /// <summary>Arama kutusunu temizler; Legacy modunda tüm arşiv, diğer modlarda varsayılan liste görünür.</summary>
     [RelayCommand]
     private void ClearSearch()
     {
         SearchText = "";
         if (ArchiveMode) ApplyArchiveFilter();
+        else if (SelectedCategory == "Favoriler") ApplyFavoritesFilter();
         else _ = RunSearchAsync();
     }
 
-    // ---------- Kurulum ----------
+    // ---------- Tekil kurulum ----------
 
     [RelayCommand]
     private async Task InstallAsync()
@@ -652,15 +922,15 @@ public partial class WorkshopViewModel : ObservableObject
         var item = SelectedItem;
         if (item is null || IsBusy) return;
 
-        if (!_paths.IsFound)
+        if (!_paths.IsFound || string.IsNullOrEmpty(_paths.MapsFolder))
         {
-            _status("CS:GO Legacy bulunamadı; maps klasörü yok.");
+            _status(Loc.T("mapsFolderNotFound"));
             return;
         }
 
         if (!item.IsLegacy)
         {
-            _status("Bu öğe CS2 atölyesine ait (Source 2 VPK); CS:GO Legacy'de çalışmaz.");
+            _status(Loc.T("instCs2Only"));
             return;
         }
 
@@ -670,21 +940,29 @@ public partial class WorkshopViewModel : ObservableObject
         ProgressValue = 0;
         ProgressIndeterminate = true;
         ResultInfo = "";
+        _installCts = new CancellationTokenSource();
         OnPropertyChanged(nameof(CanInstall));
 
         var progress = new Progress<string>(message =>
         {
             ResultInfo = message;
-            if (message.StartsWith("İndiriliyor: %"))
+            // "İndiriliyor: %45 (...)" veya "Downloading: %45 (...)" → yüzdeyi ayıkla
+            var percentIndex = message.IndexOf('%');
+            if (percentIndex >= 0)
             {
-                var percentText = message.Split('%')[1].Split(' ')[0];
-                if (double.TryParse(percentText, out var percent))
+                var sb = new System.Text.StringBuilder();
+                foreach (var ch in message[(percentIndex + 1)..])
+                {
+                    if (char.IsDigit(ch)) sb.Append(ch);
+                    else break;
+                }
+                if (double.TryParse(sb.ToString(), out var percent))
                 {
                     ProgressIndeterminate = false;
                     ProgressValue = percent;
                 }
             }
-            else if (!message.StartsWith("İndiriliyor:"))
+            else if (!message.StartsWith("İndiriliyor") && !message.StartsWith("Downloading"))
             {
                 ProgressIndeterminate = true;
             }
@@ -694,7 +972,7 @@ public partial class WorkshopViewModel : ObservableObject
 
         try
         {
-            var result = await _installer.InstallAsync(item, _paths.MapsFolder!, progress, percentProgress);
+            var result = await _installer.InstallAsync(item, _paths.MapsFolder, progress, percentProgress, _installCts.Token);
 
             ResultInfo = result.Message;
             _status(result.Message);
@@ -711,8 +989,18 @@ public partial class WorkshopViewModel : ObservableObject
             IsInstalling = false;
             IsBusy = false;
             HasProgress = false;
+            _installCts?.Dispose();
+            _installCts = null;
+            _applyingSettings = false;
             OnPropertyChanged(nameof(CanInstall));
         }
+    }
+
+    /// <summary>Devam eden indirmeyi iptal eder.</summary>
+    [RelayCommand]
+    private void CancelInstall()
+    {
+        try { _installCts?.Cancel(); } catch { /* yoksay */ }
     }
 
     [RelayCommand]
@@ -724,23 +1012,20 @@ public partial class WorkshopViewModel : ObservableObject
         try
         {
             Process.Start(new ProcessStartInfo($"steam://url/CommunityFilePage/{item.Id}") { UseShellExecute = true });
-            _status("Steam atölye sayfası açılıyor: " + item.Title);
+            _status(Loc.F("openSteam") + ": " + item.Title);
         }
         catch (Exception ex)
         {
-            _status("Steam açılamadı: " + ex.Message);
+            _status(ex.Message);
         }
     }
 
-    /// <summary>Atölye başlığından olası .bsp adını tahmin eder (kurulu işaretlemesi için).</summary>
     private static string SanitizeMapName(string title)
     {
         var name = title.Trim().ToLowerInvariant().Replace(' ', '_');
         var sb = new System.Text.StringBuilder();
         foreach (var ch in name)
-        {
             if (char.IsLetterOrDigit(ch) || ch == '_' || ch == '-') sb.Append(ch);
-        }
         return sb.ToString();
     }
 }

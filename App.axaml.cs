@@ -23,8 +23,13 @@ public partial class App : Application
             var maps = new InstalledMapService(paths);
             var archive = new LegacyArchiveService(client);
             var settings = new SettingsService();
+            var favorites = new FavoritesService();
+            var updates = new UpdateService();
 
-            var viewModel = new MainViewModel(paths, client, installer, maps, archive, settings);
+            // Dil servisi, ViewModel'ler oluşmadan önce uygulanmalı (yerelleştirilmiş adlar için).
+            Loc.Apply(settings.Current.Language);
+
+            var viewModel = new MainViewModel(paths, client, installer, maps, archive, settings, favorites, updates);
             desktop.MainWindow = new MainWindow { DataContext = viewModel };
         }
 

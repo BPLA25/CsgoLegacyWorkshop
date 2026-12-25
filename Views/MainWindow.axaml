@@ -4,7 +4,7 @@
         xmlns:views="using:CsgoLegacyWorkshop.Views"
         xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
         x:Class="CsgoLegacyWorkshop.Views.MainWindow"
-        Title="CS:GO Legacy Atölye Haritaları"
+        Title="{DynamicResource L_appTitle}"
         Icon="/Assets/app.ico"
         Width="1180" Height="660"
         MinWidth="1020" MinHeight="600"
@@ -41,7 +41,7 @@
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="4,2,0,22">
           <svg:Svg Path="/Assets/logo.svg" Width="40" Height="40" Stretch="Uniform" />
           <StackPanel VerticalAlignment="Center" Spacing="1">
-            <TextBlock Text="ATÖLYE" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextMain}" />
+            <TextBlock Text="{DynamicResource L_logoCaption}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextMain}" />
             <TextBlock Text="{Binding AppVersionText}" FontSize="10" Foreground="{DynamicResource TextMuted}" />
           </StackPanel>
         </StackPanel>
@@ -61,20 +61,20 @@
           </Border>
 
           <Button Classes="nav" Command="{Binding ToggleThemeCommand}"
-                  ToolTip.Tip="Açık / koyu tema (Ctrl+T)">
+                  ToolTip.Tip="{DynamicResource L_themeToggle}">
             <StackPanel Orientation="Horizontal" Spacing="9">
               <Grid Width="16" Height="16">
                 <PathIcon Data="{StaticResource IconSun}" Width="15" Height="15" IsVisible="{Binding IsDarkTheme}" />
                 <PathIcon Data="{StaticResource IconMoon}" Width="15" Height="15" IsVisible="{Binding !IsDarkTheme}" />
               </Grid>
-              <TextBlock Text="Temayı Değiştir" FontSize="12" VerticalAlignment="Center" />
+              <TextBlock Text="{DynamicResource L_themeToggle}" FontSize="12" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
         </StackPanel>
 
         <!-- Gezinme -->
         <StackPanel Spacing="4">
-          <TextBlock Text="KEŞFET" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource TextFaint}"
+          <TextBlock Text="{DynamicResource L_navExplore}" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource TextFaint}"
                      Margin="8,0,0,6" />
           <Button Classes="nav" Classes.active="{Binding IsWorkshopActive}"
                   Command="{Binding SelectPageCommand}" CommandParameter="workshop"
@@ -82,8 +82,8 @@
             <StackPanel Orientation="Horizontal" Spacing="10">
               <PathIcon Data="{StaticResource IconCompass}" Width="17" Height="17" VerticalAlignment="Center" />
               <StackPanel VerticalAlignment="Center" Spacing="1">
-                <TextBlock Text="Atölye" FontSize="13" />
-                <TextBlock Text="Harita ara ve kur" FontSize="10" Foreground="{DynamicResource TextFaint}"
+                <TextBlock Text="{DynamicResource L_navWorkshop}" FontSize="13" />
+                <TextBlock Text="{DynamicResource L_navWorkshopSub}" FontSize="10" Foreground="{DynamicResource TextFaint}"
                            IsVisible="{Binding !IsWorkshopActive}" />
               </StackPanel>
             </StackPanel>
@@ -94,14 +94,14 @@
             <StackPanel Orientation="Horizontal" Spacing="10">
               <PathIcon Data="{StaticResource IconFolder}" Width="17" Height="17" VerticalAlignment="Center" />
               <StackPanel VerticalAlignment="Center" Spacing="1">
-                <TextBlock Text="Haritalarım" FontSize="13" />
-                <TextBlock Text="Kurulu haritalar" FontSize="10" Foreground="{DynamicResource TextFaint}"
+                <TextBlock Text="{DynamicResource L_navInstalled}" FontSize="13" />
+                <TextBlock Text="{DynamicResource L_navInstalledSub}" FontSize="10" Foreground="{DynamicResource TextFaint}"
                            IsVisible="{Binding !IsInstalledActive}" />
               </StackPanel>
             </StackPanel>
           </Button>
 
-          <TextBlock Text="TERCİHLER" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource TextFaint}"
+          <TextBlock Text="{DynamicResource L_navPrefs}" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource TextFaint}"
                      Margin="8,14,0,6" />
           <Button Classes="nav" Classes.active="{Binding IsSettingsActive}"
                   Command="{Binding SelectPageCommand}" CommandParameter="settings"
@@ -109,8 +109,8 @@
             <StackPanel Orientation="Horizontal" Spacing="10">
               <PathIcon Data="{StaticResource IconGear}" Width="17" Height="17" VerticalAlignment="Center" />
               <StackPanel VerticalAlignment="Center" Spacing="1">
-                <TextBlock Text="Ayarlar" FontSize="13" />
-                <TextBlock Text="Görünümü kişiselleştir" FontSize="10" Foreground="{DynamicResource TextFaint}"
+                <TextBlock Text="{DynamicResource L_navSettings}" FontSize="13" />
+                <TextBlock Text="{DynamicResource L_navSettingsSub}" FontSize="10" Foreground="{DynamicResource TextFaint}"
                            IsVisible="{Binding !IsSettingsActive}" />
               </StackPanel>
             </StackPanel>
@@ -128,13 +128,13 @@
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="1">
             <TextBlock Text="{Binding NavTitle}" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextMain}" />
-            <TextBlock Text="CS:GO Legacy • atölye haritaları" FontSize="10" Foreground="{DynamicResource TextMuted}" />
+            <TextBlock Text="{DynamicResource L_appTagline}" FontSize="10" Foreground="{DynamicResource TextMuted}" />
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <Border Background="{DynamicResource OkSoftBg}" CornerRadius="8" Padding="10,4">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Ellipse Width="6" Height="6" Fill="{DynamicResource OkBrush}" VerticalAlignment="Center" />
-                <TextBlock Text="Legacy bağlı" FontSize="11" Foreground="{DynamicResource OkBrush}" />
+                <TextBlock Text="{DynamicResource L_legacyConnected}" FontSize="11" Foreground="{DynamicResource OkBrush}" />
               </StackPanel>
             </Border>
           </StackPanel>

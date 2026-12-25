@@ -27,7 +27,14 @@ public partial class InstalledViewModel : ObservableObject
         _maps = maps;
         _paths = paths;
         _status = status;
-        MapsFolderText = paths.MapsFolder ?? "bulunamadı";
+        MapsFolderText = paths.MapsFolder ?? Loc.T("folderNotFound");
+    }
+
+    /// <summary>Dil değişince liste satırlarını (kaynak metinleri) ve özeti yeniler.</summary>
+    public void RefreshLocalization()
+    {
+        MapsFolderText = _paths.MapsFolder ?? Loc.T("folderNotFound");
+        Refresh();
     }
 
     [RelayCommand]
@@ -36,18 +43,18 @@ public partial class InstalledViewModel : ObservableObject
         var folder = _paths.MapsFolder;
         if (string.IsNullOrEmpty(folder) || !System.IO.Directory.Exists(folder))
         {
-            _status("maps klasörü bulunamadı.");
+            _status(Loc.T("folderNotFound"));
             return;
         }
 
         try
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
-            _status("maps klasörü açıldı.");
+            _status(Loc.T("folderOpened"));
         }
         catch (Exception ex)
         {
-            _status("Klasör açılamadı: " + ex.Message);
+            _status(Loc.F("folderOpenError", ex.Message));
         }
     }
 
@@ -72,7 +79,7 @@ public partial class InstalledViewModel : ObservableObject
                                             m.Title.Contains(query, StringComparison.OrdinalIgnoreCase)))
             Maps.Add(map);
 
-        SummaryText = $"{all.Count} harita  •  {all.Count(m => m.InstalledByApp)} tanesi atölyeden kuruldu";
+        SummaryText = Loc.F("installedSummary", all.Count, all.Count(m => m.InstalledByApp));
 
         if (selected is not null)
             SelectedMap = Maps.FirstOrDefault(m => m.MapName == selected);
@@ -86,11 +93,11 @@ public partial class InstalledViewModel : ObservableObject
         var map = SelectedMap;
         if (map is null)
         {
-            _status("Bir harita seçin.");
+            _status(Loc.T("installedSelectHint"));
             return;
         }
 
-        var (ok, message) = _maps.LaunchMap(map);
+        var (_, message) = _maps.LaunchMap(map);
         _status(message);
     }
 
@@ -106,7 +113,7 @@ public partial class InstalledViewModel : ObservableObject
 
         var command = $"map {map.MapName}";
         await clipboard.SetTextAsync(command);
-        _status($"Panoya kopyalandı: {command}  (oyun içi konsola yapıştırın)");
+        _status(Loc.F("cmdCopied", command));
     }
 
     [RelayCommand]
@@ -117,12 +124,12 @@ public partial class InstalledViewModel : ObservableObject
 
         if (_maps.DeleteMap(map))
         {
-            _status($"{map.MapName} silindi.");
+            _status(Loc.F("mapDeleted", map.MapName));
             Refresh();
         }
         else
         {
-            _status($"{map.MapName} silinemedi (dosya kullanılıyor olabilir).");
+            _status(Loc.F("mapDeleteFailed", map.MapName));
         }
     }
 }

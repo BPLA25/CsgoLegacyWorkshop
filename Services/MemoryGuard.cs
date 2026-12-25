@@ -66,9 +66,7 @@ public static class MemoryGuard
 
         if (availableMB > 0 && availableMB < requiredMB)
         {
-            message = $"Yetersiz bellek: bu harita için ~{neededMB} MB indirme + {MinFreeMemoryMB} MB tampon gerekir, " +
-                      $"şu an boş RAM {availableMB} MB. Koruma gereği işlem başlatılmadı. " +
-                      "Gereksiz uygulamaları kapatıp tekrar deneyin.";
+            message = Loc.F("memBlocked", neededMB, MinFreeMemoryMB, availableMB);
             return false;
         }
 
@@ -82,7 +80,7 @@ public static class MemoryGuard
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
         {
             Log("UNHANDLED", args.ExceptionObject as Exception);
-            MemoryWarning?.Invoke("Beklenmeyen bir hata yakalandı; uygulama çalışmaya devam ediyor.");
+            MemoryWarning?.Invoke(Loc.T("crashCaught"));
         };
 
         TaskScheduler.UnobservedTaskException += (_, args) =>
@@ -97,7 +95,7 @@ public static class MemoryGuard
             {
                 Log("UI_THREAD", args.Exception);
                 args.Handled = true;
-                MemoryWarning?.Invoke("Arayüzde bir hata yakalandı ve atlandı: " + Short(args.Exception));
+                MemoryWarning?.Invoke(Loc.F("uiError", Short(args.Exception)));
             };
         }
         catch (Exception)
@@ -123,14 +121,14 @@ public static class MemoryGuard
                 ImageCache.ClearMemory();
                 GC.Collect(2, GCCollectionMode.Forced, blocking: false, compacting: true);
                 Log("MEMORY_TRIM", null, $"Çalışma kümesi {workingMB} MB > {SoftLimitMB} MB; görsel önbelleği boşaltıldı.");
-                MemoryWarning?.Invoke($"Bellek koruması: {workingMB} MB'a ulaşıldı, görsel önbelleği boşaltıldı.");
+                MemoryWarning?.Invoke(Loc.F("memTrim", workingMB));
             }
         }
         catch (OutOfMemoryException)
         {
             ImageCache.ClearMemory();
             Log("OUT_OF_MEMORY", null, "OutOfMemoryException yakalandı; görsel önbelleği boşaltıldı.");
-            MemoryWarning?.Invoke("Bellek doldu! Görsel önbelleği boşaltıldı; lütfen gereksiz uygulamaları kapatın.");
+            MemoryWarning?.Invoke(Loc.T("memDanger"));
         }
         catch (Exception)
         {

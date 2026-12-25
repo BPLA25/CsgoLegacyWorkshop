@@ -1,0 +1,23 @@
+PackageIdentifier: BPLA25.CsgoLegacyWorkshop
+PackageVersion: 1.1.0
+PackageLocale: tr-TR
+Publisher: BPLA25
+PublisherUrl: https://github.com/BPLA25
+PackageName: CS:GO Legacy Atölye Haritaları
+PackageUrl: https://github.com/BPLA25/CsgoLegacyWorkshop
+License: MIT
+LicenseUrl: https://github.com/BPLA25/CsgoLegacyWorkshop/blob/main/LICENSE
+Copyright: Telif Hakkı © 2026 Barış Çevik
+ShortDescription: CS2 atölyesindeki eski CS:GO haritalarını bulup CS:GO Legacy'nin csgo\maps klasörüne kuran masaüstü uygulaması.
+Description: CS2 atölyesindeki eski CS:GO (Source 1) haritalarını arayan, .bsp dosyasını doğrulayıp CS:GO Legacy'nin csgo\maps klasörüne kopyalayan masaüstü araç (Avalonia / .NET 8). Tüm atölyeyi yerel arşive tarama, favoriler, toplu kurulum kuyruğu, 12 arayüz dili ve otomatik güncelleme içerir. Oyun belleğine hiçbir şekilde erişmez.
+Moniker: csgo-legacy-workshop
+Tags:
+  - csgo
+  - csgo-legacy
+  - workshop
+  - maps
+  - counter-strike
+  - game-tools
+ReleaseNotesUrl: https://github.com/BPLA25/CsgoLegacyWorkshop/releases
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

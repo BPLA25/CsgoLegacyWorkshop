@@ -20,11 +20,10 @@ public sealed class WorkshopInstaller
         IProgress<double>? percent = null, CancellationToken ct = default)
     {
         if (!item.IsLegacy)
-            return new InstallResult(false,
-                "Bu öğe CS2 atölyesine ait (Source 2 VPK). CS:GO Legacy (Source 1) bu haritayı açamaz.", new List<string>());
+            return new InstallResult(false, Loc.T("instCs2Only"), new List<string>());
 
         if (string.IsNullOrEmpty(mapsFolder) || !Directory.Exists(mapsFolder))
-            return new InstallResult(false, "CS:GO Legacy maps klasörü bulunamadı.", new List<string>());
+            return new InstallResult(false, Loc.T("mapsFolderNotFound"), new List<string>());
 
         // Bellek koruması: indirme + geçici zip + çıkarma için boş RAM yeterli değilse işlemi hiç başlatma.
         var neededBytes = Math.Max(item.SizeBytes, 50L * 1024 * 1024) + 128L * 1024 * 1024;
@@ -38,10 +37,10 @@ public sealed class WorkshopInstaller
 
         try
         {
-            progress?.Report($"İndiriliyor: {item.Title} ({item.SizeText})...");
+            progress?.Report(Loc.F("instDownloading", item.Title, item.SizeText));
             await DownloadAsync(item.FileUrl, tempZip, item.SizeBytes, progress, percent, ct);
 
-            progress?.Report("Zip açılıyor, .bsp aranıyor...");
+            progress?.Report(Loc.T("instExtracting"));
             var installed = new List<string>();
 
             // Tek bir açık arşiv içinde hem incele hem çıkar (entry'ler kapatılmış arşive bağlıdır).
@@ -52,8 +51,7 @@ public sealed class WorkshopInstaller
                 .ToList();
 
             if (bspEntries.Count == 0)
-                return new InstallResult(false,
-                    "Zip içinde .bsp bulunamadı (bu öğe harita değil ya da paketlenmiş olabilir).", new List<string>());
+                return new InstallResult(false, Loc.T("instNoBsp"), new List<string>());
 
             foreach (var entry in bspEntries)
             {
@@ -63,12 +61,12 @@ public sealed class WorkshopInstaller
                 // VBSP imzası: Source 1 haritası olmalı
                 if (!HasVbspSignature(entry))
                 {
-                    progress?.Report($"Atlandı (Source 1 haritası değil): {fileName}");
+                    progress?.Report(Loc.F("instSkippedNonSource1", fileName));
                     continue;
                 }
 
                 var target = Path.Combine(mapsFolder, fileName);
-                progress?.Report($"Kopyalanıyor: {fileName} ({entry.Length / 1048576.0:0.0} MB)");
+                progress?.Report(Loc.F("instCopying", fileName, entry.Length / 1048576.0));
                 entry.ExtractToFile(target, overwrite: true);
                 installed.Add(Path.GetFileNameWithoutExtension(fileName));
                 percent?.Report(100);
@@ -90,22 +88,22 @@ public sealed class WorkshopInstaller
             }
 
             return installed.Count == 0
-                ? new InstallResult(false, "Zip içindeki .bsp Source 1 haritası değildi; hiçbir şey kurulmadı.", installed)
-                : new InstallResult(true, $"Kuruldu: {string.Join(", ", installed)} → csgo\\maps", installed);
+                ? new InstallResult(false, Loc.T("instNoneInstalled"), installed)
+                : new InstallResult(true, Loc.F("instDone", string.Join(", ", installed)), installed);
         }
         catch (OperationCanceledException)
         {
-            return new InstallResult(false, "İndirme iptal edildi.", new List<string>());
+            return new InstallResult(false, Loc.T("instCancelled"), new List<string>());
         }
         catch (OutOfMemoryException)
         {
             MemoryGuard.Log("OUT_OF_MEMORY_INSTALL", null, item.Title);
             ImageCache.ClearMemory();
-            return new InstallResult(false, "Bellek dolduğu için kurulum durduruldu; görsel önbelleği boşaltıldı. Tekrar deneyin.", new List<string>());
+            return new InstallResult(false, Loc.T("instOom"), new List<string>());
         }
         catch (Exception ex)
         {
-            return new InstallResult(false, "Kurulum hatası: " + ex.Message, new List<string>());
+            return new InstallResult(false, Loc.F("instError", ex.Message), new List<string>());
         }
         finally
         {
@@ -146,7 +144,7 @@ public sealed class WorkshopInstaller
                 lastReport = (int)readTotal;
                 var percentage = readTotal * 100.0 / total;
                 percent?.Report(percentage);
-                progress?.Report($"İndiriliyor: %{percentage:0} ({readTotal / 1048576.0:0.0} / {total / 1048576.0:0.0} MB)");
+                progress?.Report(Loc.F("instDownloadingPct", (int)Math.Round(percentage), readTotal / 1048576.0, total / 1048576.0));
             }
         }
 

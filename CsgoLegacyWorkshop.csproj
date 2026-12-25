@@ -10,10 +10,10 @@
     <RootNamespace>CsgoLegacyWorkshop</RootNamespace>
 
     <!-- Sürüm bilgisi (görev yöneticisi / dosya özellikleri penceresinde görünür) -->
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
-    <InformationalVersion>1.0.0</InformationalVersion>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
+    <InformationalVersion>1.1.0</InformationalVersion>
     <Product>CS:GO Legacy Atölye Haritaları</Product>
     <Title>CS:GO Legacy Atölye Haritaları</Title>
     <Description>CS2 atölyesindeki eski CS:GO haritalarını bulup CS:GO Legacy'nin csgo\maps klasörüne kuran masaüstü uygulaması.</Description>
@@ -38,6 +38,7 @@
     <AvaloniaResource Include="Assets\logo.svg" />
     <AvaloniaResource Include="Assets\logo.png" />
     <AvaloniaResource Include="Assets\app.ico" />
+    <AvaloniaResource Include="Assets\Lang\**\*.json" />
   </ItemGroup>
 
 </Project>

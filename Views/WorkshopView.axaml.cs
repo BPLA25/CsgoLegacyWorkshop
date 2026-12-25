@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
@@ -50,7 +49,9 @@ public partial class WorkshopView : UserControl
             or nameof(WorkshopViewModel.IsCategoryAll)
             or nameof(WorkshopViewModel.IsCategoryLegacy)
             or nameof(WorkshopViewModel.IsCategoryCs2)
-            or nameof(WorkshopViewModel.CategoryLegacyText))
+            or nameof(WorkshopViewModel.IsCategoryFav)
+            or nameof(WorkshopViewModel.CategoryLegacyText)
+            or nameof(WorkshopViewModel.CategoryFavText))
         {
             UpdateTabIndicator();
         }
@@ -62,7 +63,7 @@ public partial class WorkshopView : UserControl
     /// </summary>
     private void UpdateTabIndicator()
     {
-        var active = new[] { TabAll, TabLegacy, TabCs2 }
+        var active = new[] { TabAll, TabLegacy, TabCs2, TabFav }
             .FirstOrDefault(b => b.Classes.Contains("active"));
         if (active is null || active.Bounds.Width <= 0.5) return;
 
@@ -91,6 +92,24 @@ public partial class WorkshopView : UserControl
     private static WorkshopItem? ItemFromMenu(object? sender) =>
         (sender as MenuItem)?.DataContext as WorkshopItem ?? (sender as MenuItem)?.CommandParameter as WorkshopItem;
 
+    private void OnContextToggleFav(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not WorkshopViewModel vm) return;
+        var item = ItemFromMenu(sender);
+        if (item is null) return;
+
+        vm.ToggleFavoriteCommand.Execute(item);
+    }
+
+    private void OnContextToggleQueue(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not WorkshopViewModel vm) return;
+        var item = ItemFromMenu(sender);
+        if (item is null) return;
+
+        vm.ToggleQueueCommand.Execute(item);
+    }
+
     private void OnContextOpenSteam(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not WorkshopViewModel vm) return;
@@ -112,6 +131,6 @@ public partial class WorkshopView : UserControl
         if (clipboard is null) return;
 
         await clipboard.SetTextAsync(item.Id);
-        vm.ReportStatus($"Atölye ID kopyalandı: {item.Id}");
+        vm.ReportStatus($"{item.Id} ✓");
     }
 }

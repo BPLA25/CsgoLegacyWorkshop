@@ -16,8 +16,8 @@ public class InstalledMap
         : $"{Math.Max(1, SizeBytes / 1024)} KB";
 
     public string SourceText => InstalledByApp
-        ? (string.IsNullOrEmpty(Title) ? "atölyeden kuruldu" : $"atölye: {Title}")
-        : "oyunla birlikte gelen / elle eklenmiş";
+        ? (string.IsNullOrEmpty(Title) ? CsgoLegacyWorkshop.Services.Loc.T("fromWorkshop") : CsgoLegacyWorkshop.Services.Loc.F("fromWorkshopTitled", Title))
+        : CsgoLegacyWorkshop.Services.Loc.T("sourceManual");
 
     public string LaunchArgs => $"+map {MapName}";
 }

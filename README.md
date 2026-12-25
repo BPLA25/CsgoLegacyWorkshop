@@ -13,12 +13,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/BPLA25/CsgoLegacyWorkshop/releases/latest"><img alt="İndir" src="https://img.shields.io/badge/indir-v1.0.0%20(64%20%2F%2032%20bit)-FF8A3D?style=for-the-badge" /></a>
+  <a href="https://github.com/BPLA25/CsgoLegacyWorkshop/releases/latest"><img alt="İndir" src="https://img.shields.io/badge/indir-v1.1.0%20(64%20%2F%2032%20bit)-FF8A3D?style=for-the-badge" /></a>
   <a href="README.md#nasıl-çalışır"><img alt="Nasıl çalışır" src="https://img.shields.io/badge/nasıl%20çalışır-oku-4FD1C5?style=for-the-badge" /></a>
 </p>
 
 <p align="center">
-  <img alt="Sürüm" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-v1.0.0-FF8A3D" />
+  <img alt="Sürüm" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-v1.1.0-FF8A3D" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6" />
   <img alt=".NET" src="https://img.shields.io/badge/.NET-8.0-512BD4" />
   <img alt="Arayüz" src="https://img.shields.io/badge/UI-Avalonia%2011-8B44AC" />
@@ -41,15 +41,26 @@ Bunun yanında atölyenin **tüm sayfalarını tarayıp** Legacy uyumlu bütün 
 
 ## Özellikler
 
+### 12 dilli arayüz
+- Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce, Rusça, Lehçe, Japonca, Çince ve Korece.
+- Açılışta **Windows'un arayüz diline göre otomatik** seçilir (desteklenmeyen dilde İngilizce).
+- **Ayarlar → Dil**'den değiştirilir; "Sistem dili" seçeneğiyle otomatiğe dönülür. Dil değişince tüm arayüz ve mesajlar anında yenilenir.
+
 ### Atölye araması
 - CS2 atölyesinde (appid 730) harita adına göre arama: `Popüler / Trend / Yeni` sıralaması.
 - Sayfalama (atölye sayfa başına 30 öğe döndürür).
 - **Bağlantıyla açma:** Steam atölye sayfası URL'sini (`https://steamcommunity.com/sharedfiles/filedetails/?id=...`), `?id=...` parçasını veya sadece ID'yi arama kutusuna yapıştırırsan o harita doğrudan getirilir ve seçilir.
 
-### Uyumluluk filtresi (Hepsi / Legacy ✓ / CS2)
+### Uyumluluk filtresi (Hepsi / Legacy ✓ / CS2 / Favoriler)
 - Eski CS:GO öğeleri zip içinde doğrudan `.bsp` taşır (Source 1) ve CS:GO Legacy'de çalışır.
 - CS2 öğeleri Source 2 VPK'sıdır ve Legacy'de açılmaz.
 - Uygulama bunu öğenin indirme adresine (`file_url`) bakarak ayırt eder; ekstra bir veri gerekmez.
+- **Favoriler** sekmesi: yıldızladığın haritalar çevrimdışı da görünür (`Data/favorites.json`).
+
+### Favoriler ve toplu kurulum kuyruğu
+- Her kartta **★** düğmesiyle harita favorilere eklenir/çıkarılır; sağ tık menüsünde de vardır.
+- **＋** düğmesiyle harita toplu kurulum kuyruğuna eklenir. "Kuyruğu Kur (N)" düğmesi kuyruktaki haritaları sırayla indirip kurar; kartta **KUYRUKTA**, kurulunca **KURULU** rozeti görünür.
+- Kurulum sırasında **İptal** düğmesiyle indirme durdurulabilir; yarım kalan zip otomatik silinir.
 
 ### Tüm Legacy arşivi
 - Atölyenin tüm sayfalarını (1000 sayfaya kadar) 5 eşzamanlı istekle tarar, yalnızca Legacy uyumlu öğeleri `Data/legacy-archive.json` içine toplar.
@@ -69,14 +80,22 @@ Bunun yanında atölyenin **tüm sayfalarını tarayıp** Legacy uyumlu bütün 
 - Seçili haritayı **Oyunda Aç (+map)** ile başlatır, `map harita_adi` komutunu panoya kopyalar, `.bsp` dosyasını siler, klasörü Windows Gezgini'nde açar.
 - Listede çift tıklamak da haritayı başlatır.
 
+### Otomatik güncelleme
+- Uygulama açılışta GitHub Releases'i kontrol eder; yeni sürüm varsa **çalışan mimariye uygun** (x64/x86) paketi indirir, geçici klasöre açar ve kendini değiştirip yeniden başlatır. `Data` klasörü (ayarlar, arşiv, favoriler) korunur.
+- **Ayarlar → Güncelleme** bölümünden otomatik güncelleme kapatılabilir veya **Güncellemeyi Kontrol Et** ile elle tetiklenebilir.
+- İnternet yoksa veya sürüm güncelse sessizce devam eder; hata `Data/crash.log` dosyasına yazılır.
+
 ### Ayarlar
+- **Dil:** Sistem dili (Windows) veya 12 dil arasından seçim.
 - **Hazır tasarımlar:** Klasik, Neon Gece, Okyanus, Orman, Gün Batımı, Kum, Buz — her tasarım zemin, panel, kart, çizgi ve vurgu renklerini birlikte değiştirir.
 - **Tema:** Koyu / Açık (`Ctrl+T`).
 - **Vurgu rengi:** Tasarımın kendi vurgusu veya Turuncu / Mor / Turkuaz / Mavi / Pembe.
 - **Görünüm:** Liste (satır satır) veya Izgara (büyük önizlemeli kartlar).
 - **Sayfa başına öğe:** 24 / 48 / 96.
 - **Liste önizlemeleri:** Aç / Kapat.
-- Tüm tercihler `Data/settings.json` dosyasına kaydedilir ve bir sonraki açılışta hatırlanır.
+- **Güncelleme:** Otomatik güncelleme anahtarı ve elle denetim düğmesi.
+- **Hakkında:** Sürüm, lisans, GitHub sayfası, hata günlüğü ve telif bilgisi.
+- Tüm tercihler `Data/settings.json` dosyasına kaydedilir ve bir sonraki açılışta hatırlanır (son açık sayfa dahil).
 
 ### Arayüz
 - Avalonia 11 + MVVM (CommunityToolkit.Mvvm), koyu/açık dinamik tema kaynakları.
@@ -108,10 +127,18 @@ Bunun yanında atölyenin **tüm sayfalarını tarayıp** Legacy uyumlu bütün 
 
 | Sistem | Dosya | Boyut |
 |---|---|---|
-| 64-bit (önerilen) | `CsgoLegacyWorkshop-v1.0.0-win-x64.zip` | 38,4 MB |
-| 32-bit | `CsgoLegacyWorkshop-v1.0.0-win-x86.zip` | 35,7 MB |
+| 64-bit (önerilen) | `CsgoLegacyWorkshop-1.1.0-win-x64.zip` | 38,6 MB |
+| 32-bit | `CsgoLegacyWorkshop-1.1.0-win-x86.zip` | 35,8 MB |
+
+> SHA256 doğrulaması için: [SHA256SUMS-1.1.0.txt](https://github.com/BPLA25/CsgoLegacyWorkshop/releases/download/v1.1.0/SHA256SUMS-1.1.0.txt)
 
 > Uygulama imzasız olduğu için Windows SmartScreen uyarısı gösterebilir: **Daha fazla bilgi → Yine de çalıştır** deyin.
+
+### winget (onaylandıktan sonra)
+```powershell
+winget install BPLA25.CsgoLegacyWorkshop
+```
+Manifest şablonları `winget/` klasöründe; gönderim adımları [winget/README.md](winget/README.md) dosyasında.
 
 ### Kaynaktan derleme
 
@@ -202,14 +229,17 @@ Arama kutusuna yapıştır — uygulama ID'yi algılar, haritayı getirir ve se�
 
 ```
 CsgoLegacyWorkshop/
-├─ Assets/            logo.svg (vektörel, arayüz), logo-*.png, app.ico (uygulama ikonu)
+├─ Assets/            logo.svg, app.ico, Lang/ (12 dil JSON'u: tr, en, de, fr, es, it, pt, ru, pl, ja, zh, ko)
+├─ .github/workflows/release.yml  (v* etiketinde x64/x86 paketlerini otomatik yayınlar)
 ├─ Controls/          ProgressRing (Skia dairesel ilerleme), RemoteImage (önbellekli görsel)
 ├─ Models/            AppSettings, InstalledMap, SearchQuery, WorkshopItem
 ├─ Services/          WorkshopClient, WorkshopInstaller, LegacyArchiveService, InstalledMapService,
-│                     SteamPaths, ImageCache, MemoryGuard, SettingsService, ThemeManager
+│                     SteamPaths, ImageCache, MemoryGuard, SettingsService, ThemeManager,
+│                     Loc (yerelleştirme), FavoritesService, UpdateService, AppInfo
 ├─ ViewModels/        MainViewModel, WorkshopViewModel, InstalledViewModel, SettingsViewModel
+├─ winget/            winget manifest şablonları (x64 + x86)
 ├─ Views/             MainWindow, WorkshopView, InstalledView, SettingsView (.axaml)
-├─ Data/              settings.json, installed.json, legacy-archive.json (çalışma zamanında oluşur)
+├─ Data/              settings.json, installed.json, legacy-archive.json, favorites.json (çalışma zamanında)
 ├─ docs/              logo.png, screenshot.png
 ├─ CHANGELOG.md       Sürüm geçmişi
 ├─ LICENSE            MIT lisansı
@@ -218,8 +248,18 @@ CsgoLegacyWorkshop/
 
 ## Sürümleme
 
-Proje [Semantic Versioning](https://semver.org/lang/tr/) kullanır. Güncel sürüm: **v1.0.0** (bkz. [CHANGELOG.md](CHANGELOG.md)).
-Sürüm numarası `CsgoLegacyWorkshop.csproj` içindeki `<Version>` alanından gelir ve uygulamanın sol menüsünde `v1.0.0 • CS:GO Legacy` olarak görünür.
+Proje [Semantic Versioning](https://semver.org/lang/tr/) kullanır. Güncel sürüm: **v1.1.0** (bkz. [CHANGELOG.md](CHANGELOG.md)).
+Sürüm numarası `CsgoLegacyWorkshop.csproj` içindeki `<Version>` alanından gelir ve uygulamanın sol menüsünde `v1.1.0 • CS:GO Legacy` olarak görünür.
+
+### Sürüm yayınlama (otomatik)
+1. `CsgoLegacyWorkshop.csproj` içindeki `<Version>` / `<InformationalVersion>` alanlarını artır (ör. 1.2.0).
+2. `CHANGELOG.md` dosyasına yeni bölümü ekle, commit et ve `v1.2.0` etiketi at:
+   ```powershell
+   git tag v1.2.0
+   git push origin main --tags
+   ```
+3. **GitHub Actions** (`release.yml`) etiketi görür; x64 + x86 paketlerini derler, SHA256 hesaplar ve GitHub Release'i oluşturur.
+4. Uygulamadaki otomatik güncelleme yeni sürümü algılar; kullanıcıların uygulaması kendini günceller.
 
 ## Sık sorulan sorular
 

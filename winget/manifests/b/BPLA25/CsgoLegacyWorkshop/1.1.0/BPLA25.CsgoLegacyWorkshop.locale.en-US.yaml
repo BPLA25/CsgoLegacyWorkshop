@@ -1,0 +1,23 @@
+PackageIdentifier: BPLA25.CsgoLegacyWorkshop
+PackageVersion: 1.1.0
+PackageLocale: en-US
+Publisher: BPLA25
+PublisherUrl: https://github.com/BPLA25
+PackageName: CS:GO Legacy Workshop Maps
+PackageUrl: https://github.com/BPLA25/CsgoLegacyWorkshop
+License: MIT
+LicenseUrl: https://github.com/BPLA25/CsgoLegacyWorkshop/blob/main/LICENSE
+Copyright: Copyright © 2026 Barış Çevik
+ShortDescription: Finds old CS:GO workshop maps and installs them into CS:GO Legacy's csgo\maps folder.
+Description: A desktop tool (Avalonia / .NET 8) that searches the CS2 workshop for legacy Source 1 maps, verifies the .bsp and copies it into CS:GO Legacy's csgo\maps folder. Supports scanning the whole workshop into a local archive, favorites, batch install queue, 12 UI languages and automatic updates. It never reads or writes game memory.
+Moniker: csgo-legacy-workshop
+Tags:
+  - csgo
+  - csgo-legacy
+  - workshop
+  - maps
+  - counter-strike
+  - game-tools
+ReleaseNotesUrl: https://github.com/BPLA25/CsgoLegacyWorkshop/releases
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

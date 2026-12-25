@@ -1,0 +1,24 @@
+# winget yükleyici dosyası — zip portatif paket (iki mimari)
+PackageIdentifier: BPLA25.CsgoLegacyWorkshop
+PackageVersion: 1.1.0
+Installers:
+  - Architecture: x64
+    InstallerType: zip
+    NestedInstallerType: portable
+    NestedInstallerFiles:
+      - RelativeFilePath: CsgoLegacyWorkshop.exe
+        PortableCommandAlias: csgo-legacy-workshop
+    InstallerUrl: https://github.com/BPLA25/CsgoLegacyWorkshop/releases/download/v1.1.0/CsgoLegacyWorkshop-1.1.0-win-x64.zip
+    InstallerSha256: D2EB4CF397373805F2F81C59C916EB59DE90E982C6247A5F07A7672C74494A52
+    ProductCode: BPLA25.CsgoLegacyWorkshop
+  - Architecture: x86
+    InstallerType: zip
+    NestedInstallerType: portable
+    NestedInstallerFiles:
+      - RelativeFilePath: CsgoLegacyWorkshop.exe
+        PortableCommandAlias: csgo-legacy-workshop
+    InstallerUrl: https://github.com/BPLA25/CsgoLegacyWorkshop/releases/download/v1.1.0/CsgoLegacyWorkshop-1.1.0-win-x86.zip
+    InstallerSha256: EDE563C3DC6D83D3BF09A55A76557517C1AA85CDB52490B9A214E33444FCADFF
+    ProductCode: BPLA25.CsgoLegacyWorkshop
+ManifestType: installer
+ManifestVersion: 1.6.0

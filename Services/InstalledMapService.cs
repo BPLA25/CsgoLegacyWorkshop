@@ -117,10 +117,10 @@ public sealed class InstalledMapService
     public (bool Ok, string Message) LaunchMap(InstalledMap map)
     {
         if (string.IsNullOrEmpty(_paths.CsgoExe) || !File.Exists(_paths.CsgoExe))
-            return (false, "csgo.exe bulunamadı.");
+            return (false, Loc.T("exeNotFound"));
 
         if (Process.GetProcessesByName("csgo").Length > 0)
-            return (false, $"CS:GO zaten açık. Konsola şunu yazın: map {map.MapName}");
+            return (false, Loc.F("launchAlreadyRunning", map.MapName));
 
         try
         {
@@ -129,11 +129,11 @@ public sealed class InstalledMapService
                 WorkingDirectory = _paths.LegacyFolder!,
                 UseShellExecute = false
             });
-            return (true, $"CS:GO açılıyor: map {map.MapName}");
+            return (true, Loc.F("launchStarting", map.MapName));
         }
         catch (Exception ex)
         {
-            return (false, "Başlatma hatası: " + ex.Message);
+            return (false, Loc.F("launchError", ex.Message));
         }
     }
 

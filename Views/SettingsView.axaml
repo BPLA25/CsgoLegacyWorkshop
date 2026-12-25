@@ -92,16 +92,28 @@
   <ScrollViewer>
     <StackPanel MaxWidth="860" HorizontalAlignment="Left">
 
-      <TextBlock Text="Ayarlar" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" />
-      <TextBlock Classes="hint" Margin="0,3,0,14"
-                 Text="Aşağıdaki tercihler anında uygulanır ve otomatik kaydedilir (Data/settings.json). Sana en uygun olanı seç." />
+      <TextBlock Text="{DynamicResource L_secLanguage}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" />
+      <TextBlock Classes="hint" Margin="0,3,0,14" Text="{DynamicResource L_settingsIntro}" />
+
+      <!-- Dil -->
+      <Border Classes="setting">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Spacing="3" Margin="0,0,16,0" VerticalAlignment="Center">
+            <TextBlock Classes="section" Text="{DynamicResource L_secLanguage}" />
+            <TextBlock Classes="hint" Text="{DynamicResource L_languageHint}" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage, Mode=TwoWay}"
+                    Width="200" VerticalAlignment="Center"
+                    ToolTip.Tip="{DynamicResource L_languageHint}" />
+        </Grid>
+      </Border>
 
       <!-- Tasarım (hazır paletler) -->
       <Border Classes="setting">
         <StackPanel Spacing="10">
           <StackPanel Spacing="3">
-            <TextBlock Classes="section" Text="Tasarım" />
-            <TextBlock Classes="hint" Text="Hazır renk paletleri. Her tasarım arka planı, kartları, çizgileri ve vurguyu birlikte değiştirir; koyu/açık mod ile de çalışır." />
+            <TextBlock Classes="section" Text="{DynamicResource L_secDesign}" />
+            <TextBlock Classes="hint" Text="{DynamicResource L_designHint}" />
           </StackPanel>
 
           <ItemsControl ItemsSource="{Binding Designs}">
@@ -130,7 +142,7 @@
                       </Border>
 
                       <StackPanel Spacing="2">
-                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" />
+                        <TextBlock Text="{Binding DisplayName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" />
                         <TextBlock Text="{Binding Description}" FontSize="10" Foreground="{DynamicResource TextFaint}"
                                    TextWrapping="Wrap" MaxLines="2" />
                       </StackPanel>
@@ -147,13 +159,13 @@
       <Border Classes="setting">
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Grid.Column="0" Spacing="3" Margin="0,0,16,0" VerticalAlignment="Center">
-            <TextBlock Classes="section" Text="Tema" />
-            <TextBlock Classes="hint" Text="Koyu tema gece oynamak için, açık tema gündüz daha rahattır. Ctrl+T ile de değiştirebilirsin." />
+            <TextBlock Classes="section" Text="{DynamicResource L_secTheme}" />
+            <TextBlock Classes="hint" Text="{DynamicResource L_themeHint}" />
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Button Classes="choice" Classes.active="{Binding IsThemeDark}" Content="Koyu"
+            <Button Classes="choice" Classes.active="{Binding IsThemeDark}" Content="{DynamicResource L_themeDark}"
                     Command="{Binding SetThemeCommand}" CommandParameter="Koyu" />
-            <Button Classes="choice" Classes.active="{Binding IsThemeLight}" Content="Açık"
+            <Button Classes="choice" Classes.active="{Binding IsThemeLight}" Content="{DynamicResource L_themeLight}"
                     Command="{Binding SetThemeCommand}" CommandParameter="Açık" />
           </StackPanel>
         </Grid>
@@ -163,8 +175,8 @@
       <Border Classes="setting">
         <StackPanel Spacing="10">
           <StackPanel Spacing="3">
-            <TextBlock Classes="section" Text="Vurgu rengi" />
-            <TextBlock Classes="hint" Text="Butonlar, sekmeler ve seçili satırlar bu renkle boyanır. 'Tasarım' seçeneği seçili tasarımın kendi vurgusunu kullanır." />
+            <TextBlock Classes="section" Text="{DynamicResource L_secAccent}" />
+            <TextBlock Classes="hint" Text="{DynamicResource L_accentHint}" />
           </StackPanel>
           <ItemsControl ItemsSource="{Binding Accents}">
             <ItemsControl.ItemsPanel>
@@ -181,7 +193,7 @@
                           IsVisible="{Binding IsActive}">
                     <Button Classes="swatch" Command="{Binding $parent[UserControl].DataContext.SetAccentCommand}"
                             CommandParameter="{Binding Name}"
-                            ToolTip.Tip="{Binding Name}">
+                            ToolTip.Tip="{Binding DisplayName}">
                       <Border Width="54" Height="40" CornerRadius="8" Background="{Binding Brush}" />
                     </Button>
                   </Border>
@@ -189,11 +201,11 @@
                           IsVisible="{Binding !IsActive}">
                     <Button Classes="swatch" Command="{Binding $parent[UserControl].DataContext.SetAccentCommand}"
                             CommandParameter="{Binding Name}"
-                            ToolTip.Tip="{Binding Name}">
+                            ToolTip.Tip="{Binding DisplayName}">
                       <Border Width="54" Height="40" CornerRadius="8" Background="{Binding Brush}" />
                     </Button>
                   </Border>
-                  <TextBlock Text="{Binding Name}" FontSize="10" Foreground="{DynamicResource TextMuted}"
+                  <TextBlock Text="{Binding DisplayName}" FontSize="10" Foreground="{DynamicResource TextMuted}"
                              HorizontalAlignment="Center" />
                 </StackPanel>
               </DataTemplate>
@@ -206,16 +218,14 @@
       <Border Classes="setting">
         <StackPanel Spacing="10">
           <StackPanel Spacing="3">
-            <TextBlock Classes="section" Text="Harita görünümü" />
-            <TextBlock Classes="hint" Text="Liste: her harita tek satır (daha çok sonuç görünür). Izgara: büyük önizlemeli kartlar." />
+            <TextBlock Classes="section" Text="{DynamicResource L_secView}" />
+            <TextBlock Classes="hint" Text="{DynamicResource L_viewHint}" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Classes="choice" Classes.active="{Binding IsViewList}" Content="Liste"
-                    Command="{Binding SetViewModeCommand}" CommandParameter="Liste"
-                    ToolTip.Tip="Satır satır liste: 84 px yükseklik, küçük önizleme" />
-            <Button Classes="choice" Classes.active="{Binding IsViewGrid}" Content="Izgara"
-                    Command="{Binding SetViewModeCommand}" CommandParameter="Izgara"
-                    ToolTip.Tip="Kart ızgarası: büyük önizleme, 3-4 kart yan yana" />
+            <Button Classes="choice" Classes.active="{Binding IsViewList}" Content="{DynamicResource L_viewList}"
+                    Command="{Binding SetViewModeCommand}" CommandParameter="Liste" />
+            <Button Classes="choice" Classes.active="{Binding IsViewGrid}" Content="{DynamicResource L_viewGrid}"
+                    Command="{Binding SetViewModeCommand}" CommandParameter="Izgara" />
           </StackPanel>
         </StackPanel>
       </Border>
@@ -224,19 +234,16 @@
       <Border Classes="setting">
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Grid.Column="0" Spacing="3" Margin="0,0,16,0" VerticalAlignment="Center">
-            <TextBlock Classes="section" Text="Sayfa başına öğe" />
-            <TextBlock Classes="hint" Text="Az öğe = daha az bellek ve daha hızlı açılış; çok öğe = daha az sayfa tıklaması." />
+            <TextBlock Classes="section" Text="{DynamicResource L_secPageSize}" />
+            <TextBlock Classes="hint" Text="{DynamicResource L_pageSizeHint}" />
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <Button Classes="choice" Classes.active="{Binding IsSize24}" Content="24"
-                    Command="{Binding SetPageSizeCommand}" CommandParameter="24" MinWidth="72"
-                    ToolTip.Tip="Sayfa başına 24 öğe (en düşük bellek)" />
+                    Command="{Binding SetPageSizeCommand}" CommandParameter="24" MinWidth="72" />
             <Button Classes="choice" Classes.active="{Binding IsSize48}" Content="48"
-                    Command="{Binding SetPageSizeCommand}" CommandParameter="48" MinWidth="72"
-                    ToolTip.Tip="Sayfa başına 48 öğe (önerilen)" />
+                    Command="{Binding SetPageSizeCommand}" CommandParameter="48" MinWidth="72" />
             <Button Classes="choice" Classes.active="{Binding IsSize96}" Content="96"
-                    Command="{Binding SetPageSizeCommand}" CommandParameter="96" MinWidth="72"
-                    ToolTip.Tip="Sayfa başına 96 öğe (daha çok bellek)" />
+                    Command="{Binding SetPageSizeCommand}" CommandParameter="96" MinWidth="72" />
           </StackPanel>
         </Grid>
       </Border>
@@ -245,22 +252,79 @@
       <Border Classes="setting">
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Grid.Column="0" Spacing="3" Margin="0,0,16,0" VerticalAlignment="Center">
-            <TextBlock Classes="section" Text="Listede harita önizlemeleri" />
-            <TextBlock Classes="hint" Text="Liste görünümünde her satırın solundaki küçük resim. Kapatırsan liste daha da hafif ve hızlı olur." />
+            <TextBlock Classes="section" Text="{DynamicResource L_secListPreview}" />
+            <TextBlock Classes="hint" Text="{DynamicResource L_listPreviewHint}" />
           </StackPanel>
-          <ToggleSwitch Grid.Column="1" OnContent="Açık" OffContent="Kapalı" VerticalAlignment="Center"
+          <ToggleSwitch Grid.Column="1" OnContent="{DynamicResource L_on}" OffContent="{DynamicResource L_off}" VerticalAlignment="Center"
                         IsChecked="{Binding ShowListPreview, Mode=TwoWay}" />
         </Grid>
+      </Border>
+
+      <!-- Güncelleme -->
+      <Border Classes="setting">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Spacing="3" Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Classes="section" Text="{DynamicResource L_secUpdate}" />
+              <TextBlock Classes="hint" Text="{DynamicResource L_updateAutoHint}" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" OnContent="{DynamicResource L_on}" OffContent="{DynamicResource L_off}" VerticalAlignment="Center"
+                          IsChecked="{Binding AutoUpdate, Mode=TwoWay}"
+                          ToolTip.Tip="{DynamicResource L_updateAutoHint}" />
+          </Grid>
+
+          <Grid ColumnDefinitions="Auto,*">
+            <Button Grid.Column="0" Content="{DynamicResource L_updateCheck}" Classes="primary"
+                    Command="{Binding CheckForUpdatesCommand}" IsEnabled="{Binding !IsCheckingUpdate}"
+                    ToolTip.Tip="{DynamicResource L_updateAutoHint}" />
+            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="4">
+              <TextBlock Text="{Binding UpdateInfo}" FontSize="11" Foreground="{DynamicResource TextMuted}"
+                         TextWrapping="Wrap" IsVisible="{Binding UpdateInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <ProgressBar IsVisible="{Binding ShowUpdateProgress}" Value="{Binding UpdateProgress}"
+                           Minimum="0" Maximum="100" Height="4" ShowProgressText="False" />
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Hakkında -->
+      <Border Classes="setting">
+        <StackPanel Spacing="10">
+          <StackPanel Spacing="3">
+            <TextBlock Classes="section" Text="{DynamicResource L_secAbout}" />
+            <TextBlock Classes="hint" Text="{DynamicResource L_aboutText}" />
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Border Classes="chip" Padding="10,5">
+              <TextBlock Text="{Binding AppVersion}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" />
+            </Border>
+            <Border Classes="chip" Padding="10,5">
+              <TextBlock Text="MIT" FontSize="12" Foreground="{DynamicResource Accent2Brush}" />
+            </Border>
+            <Border Classes="chip" Padding="10,5">
+              <TextBlock Text=".NET 8 • Avalonia 11" FontSize="12" Foreground="{DynamicResource TextMuted}" />
+            </Border>
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{DynamicResource L_aboutGithub}" Classes="ghost" Command="{Binding OpenGithubCommand}" />
+            <Button Content="{DynamicResource L_aboutLicense}" Classes="ghost" Command="{Binding OpenLicenseCommand}" />
+            <Button Content="{DynamicResource L_aboutLog}" Classes="ghost" Command="{Binding OpenErrorLogCommand}" />
+          </StackPanel>
+
+          <TextBlock Classes="hint" Text="{DynamicResource L_aboutRights}" />
+        </StackPanel>
       </Border>
 
       <!-- Sıfırla -->
       <Border Classes="setting">
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Grid.Column="0" Spacing="3" Margin="0,0,16,0" VerticalAlignment="Center">
-            <TextBlock Classes="section" Text="Varsayılanlara dön" />
-            <TextBlock Classes="hint" Text="Yalnızca görünüm ayarlarını sıfırlar; kurulu haritaların ve Legacy arşivinin silinmez." />
+            <TextBlock Classes="section" Text="{DynamicResource L_secReset}" />
+            <TextBlock Classes="hint" Text="{DynamicResource L_resetHint}" />
           </StackPanel>
-          <Button Grid.Column="1" Content="Sıfırla" Classes="ghost" VerticalAlignment="Center"
+          <Button Grid.Column="1" Content="{DynamicResource L_reset}" Classes="ghost" VerticalAlignment="Center"
                   Command="{Binding ResetDefaultsCommand}" />
         </Grid>
       </Border>

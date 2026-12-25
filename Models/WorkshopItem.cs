@@ -20,6 +20,12 @@ public partial class WorkshopItem : ObservableObject
 
     [ObservableProperty] private bool _isInstalled;
 
+    /// <summary>Favorilere eklendi mi? (yıldız düğmesi)</summary>
+    [ObservableProperty] private bool _isFavorite;
+
+    /// <summary>Toplu kurulum kuyruğunda mı?</summary>
+    [ObservableProperty] private bool _isQueued;
+
     private string? _searchTitle;
     private string? _searchDescription;
 
