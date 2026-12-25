@@ -22,6 +22,11 @@ public partial class InstalledViewModel : ObservableObject
     [ObservableProperty] private string _filterText = "";
     [ObservableProperty] private string _summaryText = "";
 
+    /// <summary>Alt eylem çubuğu yalnızca harita seçiliyken görünür (seçilince yukarı kayar).</summary>
+    public bool HasSelection => SelectedMap is not null;
+
+    partial void OnSelectedMapChanged(InstalledMap? value) => OnPropertyChanged(nameof(HasSelection));
+
     public InstalledViewModel(InstalledMapService maps, SteamPaths paths, Action<string> status)
     {
         _maps = maps;

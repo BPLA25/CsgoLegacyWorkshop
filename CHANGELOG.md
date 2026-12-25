@@ -3,19 +3,16 @@
 Bu projede tüm önemli değişiklikler bu dosyada tutulur.
 Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) esas alınır; sürümleme [Semantic Versioning](https://semver.org/lang/tr/) kullanır.
 
-## [1.1.2] - 2026-12-25
-
-### Düzeltildi
-- **Otomatik güncelleme Türkçe karakterli yollarda çalışmıyordu.** Güncelleme betiği `.cmd` dosyası olarak ANSI kodlamayla yazılıyor, `cmd.exe` ise OEM kod sayfasıyla okuyordu; `C:\Users\...\Yeni klasör (8)\...` gibi yollar "Yeni klas├╢r" olarak bozuluyor, `copy`/`start` başarısız oluyor ve uygulama bir daha açılamıyordu.
-- Güncelleme artık cmd yerine **PowerShell `-EncodedCommand`** (UTF-16LE base64) kullanıyor: yollar Unicode olarak taşınır, Türkçe/boşluklu klasörlerde sorunsuz çalışır.
-- Kopyalama 20 kez yeniden denenir (dosya kilidi gecikmelerine karşı), `Assets` klasörü (diller dahil) de güncellenir, geçici klasör iş bitince temizlenir.
-
 ## [1.1.1] - 2026-12-25
 
-### Değişti
-- Otomatik güncelleme akışının uçtan uca doğrulaması için sürüm yükseltmesi (v1.1.0 → v1.1.1).
-- Yeni sürüm algılandığında uygulama kendini indirip değiştirir ve yeniden başlatır; `Data` klasörü korunur.
+### Düzeltildi
+- **Otomatik güncelleme Türkçe karakterli yollarda çalışmıyordu.** Güncelleme betiği .cmd dosyası olarak ANSI kodlamayla yazılıyor, cmd.exe ise OEM kod sayfasıyla okuyordu; C:\Users\...\Yeni klasör (8)\... gibi yollar bozuluyor, copy/start başarısız oluyordu. Güncelleme artık **PowerShell -EncodedCommand** (UTF-16LE base64) kullanıyor: yollar Unicode taşınır, Türkçe/boşluklu klasörlerde sorunsuz çalışır. Kopyalama 20 kez denenir, Assets (diller dahil) güncellenir, geçici klasör temizlenir.
+- **Kurulum doğrulama + yeniden deneme:** İndirme yarıda kalırsa (boyut uyuşmazlığı, ağ kesintisi, HTTP hatası) yarım dosya silinip en fazla 3 kez yeniden denenir; kullanıcı iptali yeniden denenmez.
 
+### Eklendi
+- **"Yeni Eklenenler" taraması:** Atölyenin en yeni sayfalarını (rowsesort=recent, ilk 15 sayfa) tarayıp arşive yeni eklenen Legacy haritaları ekler; tam 1000 sayfalık taramaya gerek kalmaz, mevcut arşivi bozmaz.
+- **Kuyrukta ilerleme + iptal:** Toplu kurulum sırasında "Kuruluyor (2/5): harita adı • %45" satırı ve **İptal** düğmesi; o ana kadar kurulanlar korunur, iptal sonrası "Kuyruk iptal edildi: X kuruldu, Y başarısız" mesajı.
+- **Haritalarım'da animasyonlu seçim çubuğu:** Seçim yokken gizli; harita seçilince aşağıdan yukarı kayar (Atölye sayfasındaki gibi).
 ## [1.1.0] - 2026-12-25
 
 ### Eklendi
@@ -51,7 +48,6 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) esas alınır; s
 - **Arayüz:** Avalonia 11 + MVVM; animasyonlu sekme göstergesi, seçim yokken gizlenen ve seçilince yukarı kayan eylem çubuğu, sola gömülen menü öğeleri.
 - **Logo:** AWP dürbünü içinde katlanmış atölye haritası ve altında "CS" — uygulama ikonu (`.ico`), pencere ikonu ve kenar çubuğu logosu.
 
-[1.1.2]: https://github.com/BPLA25/CsgoLegacyWorkshop/releases/tag/v1.1.2
 [1.1.1]: https://github.com/BPLA25/CsgoLegacyWorkshop/releases/tag/v1.1.1
 [1.1.0]: https://github.com/BPLA25/CsgoLegacyWorkshop/releases/tag/v1.1.0
 [1.0.0]: https://github.com/BPLA25/CsgoLegacyWorkshop/releases/tag/v1.0.0

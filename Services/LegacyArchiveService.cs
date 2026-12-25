@@ -142,6 +142,61 @@ public sealed class LegacyArchiveService
         }
     }
 
+    /// <summary>
+    /// Atölyenin en yeni sayfalarını (browsesort=recent) tarar ve arşive YENİ eklenen Legacy haritaları ekler.
+    /// Tam 1000 sayfalık taramanın aksine yalnızca ilk <paramref name="maxPages"/> sayfaya bakar; mevcut arşivi,
+    /// taranmış sayfa kaydını ve tamamlanma durumunu bozmaz. progress(tarananSayfa, toplamSayfa, yeniEklenenSayısı).
+    /// </summary>
+    public async Task<int> CrawlRecentAsync(
+        int maxPages = 15, Action<int, int, int>? progress = null, CancellationToken ct = default)
+    {
+        var added = 0;
+        var seenIds = new HashSet<string>(Items.Select(i => i.Id), StringComparer.OrdinalIgnoreCase);
+        var firstNew = added;
+
+        for (var page = 1; page <= maxPages; page++)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            List<WorkshopItem> items;
+            try
+            {
+                items = await _client.SearchAsync("", "recent", page, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception)
+            {
+                // Tek sayfa hatası taramayı durdurmasın
+                await Task.Delay(400, ct);
+                continue;
+            }
+
+            if (items.Count == 0) break;
+
+            foreach (var item in items)
+            {
+                if (!item.IsLegacy) continue;
+                if (seenIds.Add(item.Id)) { Items.Add(item); added++; }
+            }
+
+            progress?.Invoke(page, maxPages, added - firstNew);
+
+            if (_client.LastTotalPages > 0 && page >= _client.LastTotalPages) break;
+            await Task.Delay(250, ct);
+        }
+
+        if (added > 0)
+        {
+            UpdatedAt = DateTime.Now;
+            Save();
+        }
+
+        return added;
+    }
+
     private void ApplyPageItems(int page, List<WorkshopItem> items, HashSet<string> seenIds)
     {
         ScannedPages.Add(page);

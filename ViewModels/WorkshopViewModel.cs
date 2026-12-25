@@ -24,6 +24,7 @@ public partial class WorkshopViewModel : ObservableObject
     private CancellationTokenSource? _crawlCts;
     private CancellationTokenSource? _filterCts;
     private CancellationTokenSource? _installCts;
+    private CancellationTokenSource? _queueCts;
 
     /// <summary>Son atölye aramasının 30'luk sayfası.</summary>
     private readonly List<WorkshopItem> _all = new();
@@ -75,6 +76,11 @@ public partial class WorkshopViewModel : ObservableObject
     [ObservableProperty] private int _queueCount;
     /// <summary>Kuyruk toplu kurulumu çalışıyor mu?</summary>
     [ObservableProperty] private bool _isQueueRunning;
+
+    /// <summary>Kuyruk ilerlemesi: "Kuruluyor (2/5): aim_map (1/5)" gibi.</summary>
+    [ObservableProperty] private string _queueInfo = "";
+    [ObservableProperty] private int _queueDone;
+    [ObservableProperty] private int _queueTotal;
 
     public event Action? InstalledChanged;
     public event Action? FavoritesChanged;
@@ -541,6 +547,53 @@ public partial class WorkshopViewModel : ObservableObject
         try { _crawlCts?.Cancel(); } catch { /* yoksay */ }
     }
 
+    /// <summary>Atölyenin en yeni sayfalarını tarar, arşive yeni eklenen Legacy haritaları ekler (tam tarama yapmaz).</summary>
+    [RelayCommand]
+    private async Task CrawlRecentAsync()
+    {
+        if (IsCrawling) return;
+
+        IsCrawling = true;
+        _crawlCts = new CancellationTokenSource();
+        CrawlPercent = 0;
+        CrawlInfo = Loc.F("crawlRecentProgress", 0, 15, 0);
+        _status(Loc.T("crawlRecent"));
+
+        try
+        {
+            var added = await _archive.CrawlRecentAsync(15, (page, total, newCount) =>
+            {
+                CrawlPercent = total > 0 ? (int)(page * 100.0 / total) : 0;
+                CrawlInfo = Loc.F("crawlRecentProgress", page, total, newCount);
+            }, _crawlCts.Token);
+
+            RefreshFavoritesFlag(_archive.Items);
+            if (ArchiveMode) ApplyArchiveFilter();
+            else OnPropertyChanged(nameof(CategoryLegacyText));
+
+            CategoryInfo = BuildArchiveSummary();
+            _status(Loc.F("crawlRecentDone", added));
+        }
+        catch (OperationCanceledException)
+        {
+            _status(Loc.F("crawlCancelled", _archive.Items.Count, _archive.ScannedPages.Count, _archive.TotalPages));
+        }
+        catch (Exception ex)
+        {
+            _status(Loc.F("crawlError", ex.Message));
+        }
+        finally
+        {
+            IsCrawling = false;
+            CrawlInfo = "";
+            CrawlPercent = 0;
+            CategoryInfo = BuildArchiveSummary();
+            OnPropertyChanged(nameof(CategoryLegacyText));
+            _crawlCts?.Dispose();
+            _crawlCts = null;
+        }
+    }
+
     private void MarkInstalled(IEnumerable<WorkshopItem> items)
     {
         var installedNames = _paths.IsFound
@@ -643,6 +696,19 @@ public partial class WorkshopViewModel : ObservableObject
         OnPropertyChanged(nameof(QueueText));
     }
 
+    /// <summary>Kuyruğu iptal eder (devam eden indirme durur, o ana kadar kurulanlar kalır).</summary>
+    [RelayCommand]
+    private void CancelQueue()
+    {
+        try { _queueCts?.Cancel(); } catch { /* yoksay */ }
+    }
+
+    private void SetQueueInfo(string text)
+    {
+        QueueInfo = text;
+        ResultInfo = text;
+    }
+
     /// <summary>Kuyruktaki tüm haritaları sırayla indirir ve kurar.</summary>
     [RelayCommand]
     private async Task InstallQueueAsync()
@@ -660,42 +726,69 @@ public partial class WorkshopViewModel : ObservableObject
         IsInstalling = true;
         HasProgress = true;
         ProgressIndeterminate = true;
+        _queueCts = new CancellationTokenSource();
         OnPropertyChanged(nameof(CanInstall));
 
         var total = _queue.Count;
+        QueueTotal = total;
         var ok = 0;
         var failed = 0;
+        var cancelled = false;
 
         var snapshot = _queue.ToList();
         try
         {
             for (var i = 0; i < snapshot.Count; i++)
             {
+                if (_queueCts.IsCancellationRequested) { cancelled = true; break; }
+
                 var item = snapshot[i];
+                var index = i;
+
                 var progress = new Progress<string>(text =>
                 {
-                    if (!text.StartsWith("İndiriliyor") && !text.StartsWith("Downloading") && !Loc.T("instDownloadingPct").StartsWith("%"))
+                    // "İndiriliyor: %45 (...)" → yüzdeyi ayıkla; diğer mesajlar (yeniden deneme vb.) doğrudan yazılır
+                    var percentIndex = text.IndexOf('%');
+                    if (percentIndex >= 0)
                     {
-                        ResultInfo = text;
+                        var sb = new System.Text.StringBuilder();
+                        foreach (var ch in text[(percentIndex + 1)..])
+                        {
+                            if (char.IsDigit(ch)) sb.Append(ch); else break;
+                        }
+                        if (double.TryParse(sb.ToString(), out var percent))
+                        {
+                            ProgressIndeterminate = false;
+                            ProgressValue = percent;
+                        }
                     }
-                    else
-                    {
-                        ResultInfo = text;
-                    }
-                });
-                var percent = new Progress<double>(p => ProgressValue = p);
 
-                _status(Loc.F("installingProgress", i + 1, total, item.Title));
+                    SetQueueInfo($"{Loc.F("installingProgress", index + 1, total, item.Title)}  •  {text}");
+                });
+                var percentProgress = new Progress<double>(p => ProgressValue = p);
+
+                SetQueueInfo(Loc.F("installingProgress", index + 1, total, item.Title));
+                _status(Loc.F("installingProgress", index + 1, total, item.Title));
                 ProgressValue = 0;
                 ProgressIndeterminate = true;
 
-                var result = await _installer.InstallAsync(item, _paths.MapsFolder, progress, percent,
-                    _installCts?.Token ?? CancellationToken.None);
-                if (_installCts is { IsCancellationRequested: true }) { failed++; break; }
+                InstallResult result;
+                try
+                {
+                    result = await _installer.InstallAsync(item, _paths.MapsFolder, progress, percentProgress, _queueCts.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    cancelled = true;
+                    break;
+                }
+
+                if (_queueCts.IsCancellationRequested) { cancelled = true; break; }
 
                 if (result.Success)
                 {
                     ok++;
+                    QueueDone = ok;
                     foreach (var mapName in result.InstalledMaps) _maps.RecordWorkshopMap(mapName, item);
                     item.IsInstalled = true;
                     _queue.RemoveAll(q => q.Id == item.Id);
@@ -705,7 +798,7 @@ public partial class WorkshopViewModel : ObservableObject
                 else
                 {
                     failed++;
-                    ResultInfo = result.Message;
+                    SetQueueInfo(result.Message);
                     _status(result.Message);
                 }
             }
@@ -716,14 +809,17 @@ public partial class WorkshopViewModel : ObservableObject
             IsBusy = false;
             IsInstalling = false;
             HasProgress = false;
-            _installCts?.Dispose();
-            _installCts = null;
+            _queueCts?.Dispose();
+            _queueCts = null;
             QueueCount = _queue.Count;
+            QueueInfo = "";
             OnPropertyChanged(nameof(CanInstall));
             OnPropertyChanged(nameof(HasQueue));
         }
 
-        _status(Loc.F("queueDone", ok, failed));
+        _status(cancelled
+            ? Loc.F("queueCancelled", ok, failed)
+            : Loc.F("queueDone", ok, failed));
     }
 
     // ---------- Filtreleme + sayfa dilimi ----------

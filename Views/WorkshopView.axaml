@@ -166,6 +166,9 @@
                          TextTrimming="CharacterEllipsis" MaxWidth="520" />
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+              <Button Content="{DynamicResource L_crawlRecent}" Classes="ghost" Command="{Binding CrawlRecentCommand}"
+                      IsVisible="{Binding !IsCrawling}" Padding="12,4"
+                      ToolTip.Tip="{DynamicResource L_crawlRecentTip}" />
               <Button Content="{DynamicResource L_crawlAll}" Classes="primary" Command="{Binding CrawlLegacyCommand}"
                       IsVisible="{Binding !IsCrawling}" Padding="12,4"
                       ToolTip.Tip="{DynamicResource L_crawlAllTip}" />
@@ -408,9 +411,17 @@
           <Button Grid.Column="1" Content="＋" Classes="ghost" Padding="10,5" Margin="0,0,8,0"
                   Command="{Binding ToggleQueueCommand}"
                   ToolTip.Tip="{DynamicResource L_queueTip}" />
-          <Button Grid.Column="3" Content="{Binding QueueText}" Classes="ghost" Padding="12,5"
-                  Command="{Binding InstallQueueCommand}" IsVisible="{Binding HasQueue}"
-                  ToolTip.Tip="{DynamicResource L_queueInstallTip}" />
+          <TextBlock Grid.Column="2" Text="{Binding QueueInfo}" FontSize="11" Foreground="{DynamicResource Accent2Brush}"
+                     VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsQueueRunning}" />
+          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
+            <Button Content="{DynamicResource L_cancel}" Classes="ghost" Padding="12,5"
+                    Command="{Binding CancelQueueCommand}" IsVisible="{Binding IsQueueRunning}"
+                    ToolTip.Tip="{DynamicResource L_crawlCancelTip}" />
+            <Button Content="{Binding QueueText}" Classes="ghost" Padding="12,5"
+                    Command="{Binding InstallQueueCommand}" IsVisible="{Binding HasQueue}"
+                    IsEnabled="{Binding !IsQueueRunning}"
+                    ToolTip.Tip="{DynamicResource L_queueInstallTip}" />
+          </StackPanel>
         </Grid>
       </StackPanel>
     </Border>

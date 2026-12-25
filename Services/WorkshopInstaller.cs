@@ -119,7 +119,47 @@ public sealed class WorkshopInstaller
         return read == 4 && header[0] == 'V' && header[1] == 'B' && header[2] == 'S' && header[3] == 'P';
     }
 
+    /// <summary>
+    /// Dosyayı indirir. Ağ kesintisi, eksik boyut (Content-Length/expectedSize ile uyuşmazlık) veya HTTP hatasında
+    /// yarım dosyayı silip en fazla 3 kez yeniden dener; aralar 800ms bekler.
+    /// Kullanıcı iptali (ct) yeniden denenmez.
+    /// </summary>
     private static async Task DownloadAsync(
+        string url, string target, long expectedSize,
+        IProgress<string>? progress, IProgress<double>? percent, CancellationToken ct)
+    {
+        const int MaxAttempts = 3;
+        Exception? lastError = null;
+
+        for (var attempt = 1; attempt <= MaxAttempts; attempt++)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            try
+            {
+                await DownloadOnceAsync(url, target, expectedSize, progress, percent, ct);
+                return;
+            }
+            catch (OperationCanceledException)
+            {
+                TryDelete(target);
+                throw;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException or InvalidDataException)
+            {
+                lastError = ex;
+                TryDelete(target);
+                if (attempt == MaxAttempts) break;
+
+                progress?.Report(Loc.F("instRetry", attempt));
+                await Task.Delay(800, ct);
+            }
+        }
+
+        throw lastError ?? new IOException("download failed");
+    }
+
+    private static async Task DownloadOnceAsync(
         string url, string target, long expectedSize,
         IProgress<string>? progress, IProgress<double>? percent, CancellationToken ct)
     {
@@ -148,6 +188,17 @@ public sealed class WorkshopInstaller
             }
         }
 
+        // Doğrulama: beklenen boyut biliniyorsa indirilen dosya büyük ölçüde eşleşmeli.
+        // (Sunucu Content-Length vermediyse expectedSize = atölye öğesinin file_size değeri kullanılır.)
+        if (total > 100_000 && readTotal < total - Math.Max(4096, total / 100))
+            throw new IOException($"incomplete download: {readTotal}/{total}");
+
         if (total > 0) percent?.Report(100);
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { if (File.Exists(path)) File.Delete(path); }
+        catch (Exception) { /* dosya hâlâ açık olabilir; sonraki deneme üzerine yazar */ }
     }
 }

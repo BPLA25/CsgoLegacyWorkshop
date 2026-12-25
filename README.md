@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="docs/logo.png" alt="CS:GO Legacy Atölye Haritaları" width="120" />
 </p>
 
@@ -13,12 +13,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/BPLA25/CsgoLegacyWorkshop/releases/latest"><img alt="İndir" src="https://img.shields.io/badge/indir-v1.1.0%20(64%20%2F%2032%20bit)-FF8A3D?style=for-the-badge" /></a>
+  <a href="https://github.com/BPLA25/CsgoLegacyWorkshop/releases/latest"><img alt="İndir" src="https://img.shields.io/badge/indir-v1.1.1%20(64%20%2F%2032%20bit)-FF8A3D?style=for-the-badge" /></a>
   <a href="README.md#nasıl-çalışır"><img alt="Nasıl çalışır" src="https://img.shields.io/badge/nasıl%20çalışır-oku-4FD1C5?style=for-the-badge" /></a>
 </p>
 
 <p align="center">
-  <img alt="Sürüm" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-v1.1.0-FF8A3D" />
+  <img alt="Sürüm" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-v1.1.1-FF8A3D" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6" />
   <img alt=".NET" src="https://img.shields.io/badge/.NET-8.0-512BD4" />
   <img alt="Arayüz" src="https://img.shields.io/badge/UI-Avalonia%2011-8B44AC" />
@@ -80,6 +80,10 @@ Bunun yanında atölyenin **tüm sayfalarını tarayıp** Legacy uyumlu bütün 
 - Seçili haritayı **Oyunda Aç (+map)** ile başlatır, `map harita_adi` komutunu panoya kopyalar, `.bsp` dosyasını siler, klasörü Windows Gezgini'nde açar.
 - Listede çift tıklamak da haritayı başlatır.
 
+### Yeni Eklenenler, doğrulama ve kuyruk iptali (v1.1.1)
+- **Yeni Eklenenler:** Legacy arşiv şeridindeki düğme atölyenin en yeni 15 sayfasını (`browsesort=recent`) tarar, arşive yeni eklenen Legacy haritaları ekler; tam tarama gerekmez.
+- **Kurulum doğrulama + yeniden deneme:** İndirme yarıda kalırsa (boyut uyuşmazlığı, ağ kesintisi) yarım dosya silinir ve en fazla 3 kez yeniden denenir.
+- **Kuyrukta ilerleme + iptal:** Toplu kurulumda "Kuruluyor (2/5): harita • %45" satırı ve **İptal** düğmesi.
 ### Otomatik güncelleme
 - Uygulama açılışta GitHub Releases'i kontrol eder; yeni sürüm varsa **çalışan mimariye uygun** (x64/x86) paketi indirir, geçici klasöre açar ve kendini değiştirip yeniden başlatır. `Data` klasörü (ayarlar, arşiv, favoriler) korunur.
 - **Ayarlar → Güncelleme** bölümünden otomatik güncelleme kapatılabilir veya **Güncellemeyi Kontrol Et** ile elle tetiklenebilir.
@@ -127,10 +131,10 @@ Bunun yanında atölyenin **tüm sayfalarını tarayıp** Legacy uyumlu bütün 
 
 | Sistem | Dosya | Boyut |
 |---|---|---|
-| 64-bit (önerilen) | `CsgoLegacyWorkshop-1.1.0-win-x64.zip` | 39,9 MB |
-| 32-bit | `CsgoLegacyWorkshop-1.1.0-win-x86.zip` | 36,8 MB |
+| 64-bit (önerilen) | `CsgoLegacyWorkshop-1.1.1-win-x64.zip` | 39,9 MB |
+| 32-bit | `CsgoLegacyWorkshop-1.1.1-win-x86.zip` | 36,8 MB |
 
-> SHA256 doğrulaması için: [SHA256SUMS-1.1.0.txt](https://github.com/BPLA25/CsgoLegacyWorkshop/releases/download/v1.1.0/SHA256SUMS-1.1.0.txt)
+> SHA256 doğrulaması için: [SHA256SUMS-1.1.1.txt](https://github.com/BPLA25/CsgoLegacyWorkshop/releases/download/v1.1.1/SHA256SUMS-1.1.1.txt)
 
 > Uygulama imzasız olduğu için Windows SmartScreen uyarısı gösterebilir: **Daha fazla bilgi → Yine de çalıştır** deyin.
 
@@ -248,8 +252,8 @@ CsgoLegacyWorkshop/
 
 ## Sürümleme
 
-Proje [Semantic Versioning](https://semver.org/lang/tr/) kullanır. Güncel sürüm: **v1.1.0** (bkz. [CHANGELOG.md](CHANGELOG.md)).
-Sürüm numarası `CsgoLegacyWorkshop.csproj` içindeki `<Version>` alanından gelir ve uygulamanın sol menüsünde `v1.1.0 • CS:GO Legacy` olarak görünür.
+Proje [Semantic Versioning](https://semver.org/lang/tr/) kullanır. Güncel sürüm: **v1.1.1** (bkz. [CHANGELOG.md](CHANGELOG.md)).
+Sürüm numarası `CsgoLegacyWorkshop.csproj` içindeki `<Version>` alanından gelir ve uygulamanın sol menüsünde `v1.1.1 • CS:GO Legacy` olarak görünür.
 
 ### Sürüm yayınlama (otomatik)
 1. `CsgoLegacyWorkshop.csproj` içindeki `<Version>` / `<InformationalVersion>` alanlarını artır (ör. 1.2.0).
@@ -293,3 +297,4 @@ Hata bildirimi ve öneriler için **Issues** bölümünü kullanabilirsin. Pull 
 ## Lisans
 
 [MIT](LICENSE) © 2026 Barış Çevik
+

@@ -2,7 +2,45 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="CsgoLegacyWorkshop.Views.InstalledView">
 
-  <Grid RowDefinitions="Auto,*,Auto">
+  <Grid RowDefinitions="Auto,*">
+
+    <Grid.Styles>
+      <!-- Seçim çubuğu: seçim yokken gizli, harita seçilince aşağıdan yukarı kayarak gelir -->
+      <Style Selector="Border.selbar">
+        <Setter Property="Background" Value="{DynamicResource PanelBg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="RenderTransform" Value="translateY(34px)" />
+        <Setter Property="Transitions">
+          <Transitions>
+            <DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="CubicEaseOut" />
+            <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.26" Easing="CubicEaseOut" />
+          </Transitions>
+        </Setter>
+      </Style>
+      <Style Selector="Border.selbar.selected">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="IsHitTestVisible" Value="True" />
+        <Setter Property="RenderTransform" Value="translateY(0px)" />
+      </Style>
+
+      <!-- Liste: seçim çubuğu açılınca altına yumuşakça yer açar -->
+      <Style Selector="ListBox.itemlist">
+        <Setter Property="Margin" Value="0,0,0,0" />
+        <Setter Property="Transitions">
+          <Transitions>
+            <ThicknessTransition Property="Margin" Duration="0:0:0.24" Easing="CubicEaseOut" />
+          </Transitions>
+        </Setter>
+      </Style>
+      <Style Selector="ListBox.itemlist.selected">
+        <Setter Property="Margin" Value="0,0,0,86" />
+      </Style>
+    </Grid.Styles>
 
     <!-- 1) Başlık + filtre -->
     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
@@ -36,86 +74,88 @@
       </StackPanel>
     </Grid>
 
-    <!-- 2) Satır listesi -->
-    <ListBox Grid.Row="1" ItemsSource="{Binding Maps}" SelectedItem="{Binding SelectedMap, Mode=TwoWay}"
-             Background="Transparent" BorderThickness="0" Padding="0"
-             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-             DoubleTapped="OnMapDoubleTapped">
-      <ListBox.Styles>
-        <Style Selector="ListBoxItem">
-          <Setter Property="Padding" Value="0" />
-          <Setter Property="Margin" Value="0,0,0,6" />
-          <Setter Property="CornerRadius" Value="10" />
-        </Style>
-        <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
-          <Setter Property="Background" Value="{DynamicResource CardHover}" />
-        </Style>
-        <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
-          <Setter Property="Background" Value="{DynamicResource CardSel}" />
-        </Style>
-      </ListBox.Styles>
-      <ListBox.ItemTemplate>
-        <DataTemplate>
-          <Border Height="64" Background="{DynamicResource CardBg}" CornerRadius="10" Padding="12,8"
-                  BorderBrush="{DynamicResource CardLine}" BorderThickness="1">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <Border Grid.Column="0" Width="40" Height="40" CornerRadius="9" Background="{DynamicResource CardInset}"
-                      Margin="0,0,12,0">
-                <TextBlock Text="BSP" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-              </Border>
+    <!-- 2) Satır listesi + üstüne binen seçim çubuğu -->
+    <Grid Grid.Row="1">
 
-              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                <TextBlock Text="{Binding MapName}" FontSize="13" FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextMain}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding SourceText}" FontSize="11" Foreground="{DynamicResource TextFaint}"
-                           TextTrimming="CharacterEllipsis" />
-              </StackPanel>
-
-              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="10,0,0,0">
-                <Border Background="{DynamicResource OkSoftBg}" CornerRadius="6" Padding="7,2" IsVisible="{Binding InstalledByApp}">
-                  <TextBlock Text="{DynamicResource L_fromWorkshop}" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
+      <ListBox Classes="itemlist" Classes.selected="{Binding HasSelection}"
+               ItemsSource="{Binding Maps}" SelectedItem="{Binding SelectedMap, Mode=TwoWay}"
+               Background="Transparent" BorderThickness="0" Padding="0"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               DoubleTapped="OnMapDoubleTapped">
+        <ListBox.Styles>
+          <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="CornerRadius" Value="10" />
+          </Style>
+          <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource CardHover}" />
+          </Style>
+          <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource CardSel}" />
+          </Style>
+        </ListBox.Styles>
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <Border Height="64" Background="{DynamicResource CardBg}" CornerRadius="10" Padding="12,8"
+                    BorderBrush="{DynamicResource CardLine}" BorderThickness="1">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Grid.Column="0" Width="40" Height="40" CornerRadius="9" Background="{DynamicResource CardInset}"
+                        Margin="0,0,12,0">
+                  <TextBlock Text="BSP" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
-                <TextBlock Text="{Binding SizeText}" FontSize="11" Foreground="{DynamicResource TextMuted}"
-                           VerticalAlignment="Center" MinWidth="56" TextAlignment="Right" />
-              </StackPanel>
-            </Grid>
-          </Border>
-        </DataTemplate>
-      </ListBox.ItemTemplate>
-    </ListBox>
 
-    <!-- 3) Alt eylem çubuğu -->
-    <Border Grid.Row="2" Background="{DynamicResource PanelBg2}" BorderBrush="{DynamicResource LineBrush}"
-            BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,10,0,0">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="3">
-          <TextBlock Text="{DynamicResource L_installedSelectHint}"
-                     FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSoft}"
-                     IsVisible="{Binding SelectedMap, Converter={x:Static ObjectConverters.IsNull}}" />
-          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding SelectedMap, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock Text="{Binding SelectedMap.MapName}" FontSize="13" FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextMain}" VerticalAlignment="Center" />
-            <Border Classes="chip" ToolTip.Tip="{DynamicResource L_consoleCmdTip}">
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBlock Text="{DynamicResource L_consoleCmd}" FontSize="10" Foreground="{DynamicResource TextFaint}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding SelectedMap.LaunchArgs}" FontFamily="Consolas" FontSize="11"
-                           Foreground="{DynamicResource Accent2Brush}" VerticalAlignment="Center" />
-              </StackPanel>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                  <TextBlock Text="{Binding MapName}" FontSize="13" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TextMain}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding SourceText}" FontSize="11" Foreground="{DynamicResource TextFaint}"
+                             TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="10,0,0,0">
+                  <Border Background="{DynamicResource OkSoftBg}" CornerRadius="6" Padding="7,2" IsVisible="{Binding InstalledByApp}">
+                    <TextBlock Text="{DynamicResource L_fromWorkshop}" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
+                  </Border>
+                  <TextBlock Text="{Binding SizeText}" FontSize="11" Foreground="{DynamicResource TextMuted}"
+                             VerticalAlignment="Center" MinWidth="56" TextAlignment="Right" />
+                </StackPanel>
+              </Grid>
             </Border>
-          </StackPanel>
-          <TextBlock FontSize="11" Foreground="{DynamicResource TextFaint}" Text="{DynamicResource L_installedSub}" />
-        </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
 
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,0,0">
-          <Button Content="{DynamicResource L_launch}" Classes="primary" Command="{Binding LaunchSelectedCommand}"
-                  ToolTip.Tip="{DynamicResource L_launchTip}" />
-          <Button Content="{DynamicResource L_copyCmd}" Classes="ghost" Command="{Binding CopyCommandCommand}"
-                  ToolTip.Tip="{DynamicResource L_copyCmdTip}" />
-          <Button Content="{DynamicResource L_delete}" Classes="ghost" Command="{Binding DeleteSelectedCommand}"
-                  ToolTip.Tip="{DynamicResource L_deleteTip}" />
-        </StackPanel>
-      </Grid>
-    </Border>
+      <!-- Seçim çubuğu: seçim yokken görünmez; harita seçilince yukarı kayarak gelir -->
+      <Border Grid.Row="0" Classes="selbar" Classes.selected="{Binding HasSelection}" VerticalAlignment="Bottom">
+        <Grid ColumnDefinitions="*,Auto">
+
+          <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="3">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{Binding SelectedMap.MapName}" FontSize="13" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextMain}" VerticalAlignment="Center" />
+              <Border Classes="chip" ToolTip.Tip="{DynamicResource L_consoleCmdTip}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{DynamicResource L_consoleCmd}" FontSize="10" Foreground="{DynamicResource TextFaint}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding SelectedMap.LaunchArgs}" FontFamily="Consolas" FontSize="11"
+                             Foreground="{DynamicResource Accent2Brush}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+            <TextBlock FontSize="11" Foreground="{DynamicResource TextFaint}" Text="{DynamicResource L_installedSub}"
+                       TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,0,0">
+            <Button Content="{DynamicResource L_launch}" Classes="primary" Command="{Binding LaunchSelectedCommand}"
+                    ToolTip.Tip="{DynamicResource L_launchTip}" />
+            <Button Content="{DynamicResource L_copyCmd}" Classes="ghost" Command="{Binding CopyCommandCommand}"
+                    ToolTip.Tip="{DynamicResource L_copyCmdTip}" />
+            <Button Content="{DynamicResource L_delete}" Classes="ghost" Command="{Binding DeleteSelectedCommand}"
+                    ToolTip.Tip="{DynamicResource L_deleteTip}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
   </Grid>
 </UserControl>
